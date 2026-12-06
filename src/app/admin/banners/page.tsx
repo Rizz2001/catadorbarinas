@@ -229,9 +229,9 @@ export default function AdminBannersPage() {
   }
 
   return (
-    <main className="p-4 sm:p-6 space-y-5 max-w-5xl">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200/90 pb-4">
-        <div>
+    <main className="p-4 sm:p-6 space-y-5 max-w-5xl min-w-0">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200/90 pb-4 min-w-0">
+        <div className="min-w-0">
           <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-slate-400">
             Dirección Visual de Portada
           </span>

@@ -91,9 +91,9 @@ export default function AdminBusquedasPage() {
   }, [filteredLogs]);
 
   return (
-    <main className="p-4 sm:p-6 space-y-5 max-w-6xl">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200 pb-3.5">
-        <div>
+    <main className="p-4 sm:p-6 space-y-5 max-w-6xl min-w-0">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200 pb-3.5 min-w-0">
+        <div className="min-w-0">
           <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-none">
             Inteligencia de Búsquedas de Clientes
           </h1>

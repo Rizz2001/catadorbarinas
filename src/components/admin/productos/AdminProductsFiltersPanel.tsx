@@ -56,9 +56,9 @@ export function AdminProductsFiltersPanel({
   totalUploadedImages,
 }: AdminProductsFiltersPanelProps) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-4">
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-4 min-w-0">
       <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-        <div className="md:col-span-4">
+        <div className="md:col-span-4 min-w-0">
           <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
             1. Categoría de Productos
           </label>
@@ -81,7 +81,7 @@ export function AdminProductsFiltersPanel({
           </div>
         </div>
 
-        <div className="md:col-span-5">
+        <div className="md:col-span-5 min-w-0">
           <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
             2. Buscar Producto o Código
           </label>
@@ -97,7 +97,7 @@ export function AdminProductsFiltersPanel({
           </div>
         </div>
 
-        <div className="md:col-span-3 flex flex-col justify-center">
+        <div className="md:col-span-3 min-w-0 flex flex-col justify-center">
           <span className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
             3. Filtro de Inventario
           </span>

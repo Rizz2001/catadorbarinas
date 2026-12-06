@@ -80,7 +80,7 @@ export default function AdminConfiguracionPage() {
   };
 
   return (
-    <main className="p-4 sm:p-6 pb-28 space-y-5 max-w-5xl">
+    <main className="p-4 sm:p-6 pb-28 space-y-5 max-w-5xl min-w-0">
       <AdminPageHeader
         section="Configuración"
         title="Configuración del Negocio"

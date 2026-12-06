@@ -134,9 +134,9 @@ export default function AdminCatalogoConfigPage() {
   });
 
   return (
-    <main className="p-4 sm:p-6 space-y-5 max-w-6xl">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200 pb-3.5">
-        <div>
+    <main className="p-4 sm:p-6 space-y-5 max-w-6xl min-w-0">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200 pb-3.5 min-w-0">
+        <div className="min-w-0">
           <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-none">
             Artículos, Modalidad Unidad/Caja y Secciones de Portada
           </h1>
@@ -144,26 +144,26 @@ export default function AdminCatalogoConfigPage() {
             Configura venta por unidad o caja, artículos sin stock, visibilidad web y secciones (1. Tendencias / 2. Ofertas)
           </p>
         </div>
-        <span className="text-xs font-bold text-slate-600 bg-white border border-slate-200 px-3 py-1.5 rounded-lg tabular-nums self-start sm:self-auto">
+        <span className="text-xs font-bold text-slate-600 bg-white border border-slate-200 px-3 py-1.5 rounded-lg tabular-nums self-start sm:self-auto shrink-0 whitespace-nowrap">
           {filteredProducts.length} artículos listados
         </span>
       </div>
 
       {/* Barra de Búsqueda, Grupos y Filtros Rápidos */}
-      <div className="bg-white rounded-xl border border-slate-200/90 p-3.5 space-y-3">
+      <div className="bg-white rounded-xl border border-slate-200/90 p-3.5 space-y-3 min-w-0">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-          <div className="md:col-span-4 relative">
+          <div className="md:col-span-4 relative min-w-0">
             <Search className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" strokeWidth={1.5}/>
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar por nombre, marca o SKU..."
-              className="w-full rounded-lg border border-slate-200 pl-9 pr-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-catador-blue"
+              className="w-full truncate rounded-lg border border-slate-200 pl-9 pr-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-catador-blue"
             />
           </div>
 
-          <div className="md:col-span-3">
+          <div className="md:col-span-3 min-w-0">
             <select
               value={selectedGroup}
               onChange={(e) => {
@@ -180,7 +180,7 @@ export default function AdminCatalogoConfigPage() {
             </select>
           </div>
 
-          <div className="md:col-span-5 overflow-x-auto no-scrollbar tabular-nums flex items-center">
+          <div className="md:col-span-5 min-w-0 overflow-x-auto no-scrollbar tabular-nums flex items-center">
             <SegmentedControl
               size="sm"
               layout="fill"
@@ -264,7 +264,7 @@ export default function AdminCatalogoConfigPage() {
                       type="button"
                       onClick={() => handleQuickToggle(product, 'es_tendencia')}
                       className={cn(
-                        'flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl text-xs font-extrabold border transition-colors cursor-pointer',
+                        'inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl text-xs font-extrabold border whitespace-nowrap transition-colors cursor-pointer',
                         isTrend
                           ? 'bg-catador-blue text-white border-catador-blue shadow-xs'
                           : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
@@ -278,7 +278,7 @@ export default function AdminCatalogoConfigPage() {
                       type="button"
                       onClick={() => handleQuickToggle(product, 'es_oferta_destacada')}
                       className={cn(
-                        'flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl text-xs font-extrabold border transition-colors cursor-pointer',
+                        'inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl text-xs font-extrabold border whitespace-nowrap transition-colors cursor-pointer',
                         isDeal
                           ? 'bg-catador-amber text-white border-catador-amber shadow-xs'
                           : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
@@ -292,7 +292,7 @@ export default function AdminCatalogoConfigPage() {
                       type="button"
                       onClick={() => handleQuickToggle(product, 'oculto_en_web')}
                       className={cn(
-                        'flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl text-xs font-extrabold border transition-colors cursor-pointer',
+                        'inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl text-xs font-extrabold border whitespace-nowrap transition-colors cursor-pointer',
                         isHidden
                           ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
                           : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
@@ -305,7 +305,7 @@ export default function AdminCatalogoConfigPage() {
                     <button
                       type="button"
                       onClick={() => setEditingProduct(product)}
-                      className="flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black shadow-xs cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black whitespace-nowrap shadow-xs cursor-pointer"
                     >
                       <Edit3 className="h-4 w-4 shrink-0" strokeWidth={1.5}/>
                       <span>Caja / Ficha</span>

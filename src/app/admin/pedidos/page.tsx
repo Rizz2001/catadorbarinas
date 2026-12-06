@@ -152,7 +152,7 @@ export default function AdminPedidosCommandCenterPage() {
   const unreadCount = selectedOrder?.mensajes_no_leidos || 0;
 
   return (
-    <main className="px-4 sm:px-6 pt-4 sm:pt-6 pb-8 space-y-4 max-w-[1600px] mx-auto">
+    <main className="px-4 sm:px-5 2xl:px-6 pt-4 sm:pt-6 pb-8 space-y-4 max-w-[1680px] mx-auto min-w-0">
       <AdminPedidosHeaderKpis totalOrdersCount={orders.length} kpis={kpis} soundEnabled={soundEnabled} notificationPermission={notificationPermission} onToggleSound={handleToggleAlerts} onTestAlert={handleTestAlert} onOpenDeliveryCalc={() => setDeliveryCalcOpen(true)} onSync={loadOrders} />
 
       {mobileViewOpen && selectedOrder && (
@@ -162,20 +162,20 @@ export default function AdminPedidosCommandCenterPage() {
             <span>Volver a la cola ({orders.length})</span>
           </button>
           <SegmentedControl layout="fill" label={`Vista de orden #${selectedOrder.numero_orden}`} value={mobileTab} onChange={handleMobileTabChange}>
-            <SegmentedControlItem value="detalle" label="Detalle y Despacho" icon={<FileText className="w-3.5 h-3.5" strokeWidth={1.5} />} />
-            <SegmentedControlItem value="chat" label="Chat en Vivo" icon={<span className="inline-flex items-center gap-1"><MessageSquare className="w-3.5 h-3.5" strokeWidth={1.5} />{unreadCount > 0 && <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-black text-white">{unreadCount}</span>}</span>} />
+            <SegmentedControlItem value="detalle" label="Detalle y Despacho" icon={<FileText className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />} />
+            <SegmentedControlItem value="chat" label="Chat en Vivo" icon={<span className="inline-flex items-center gap-1"><MessageSquare className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />{unreadCount > 0 && <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-black text-white">{unreadCount}</span>}</span>} />
           </SegmentedControl>
         </div>
       )}
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-        <div className={cn('xl:col-span-3 xl:h-[calc(100vh-220px)] xl:overflow-y-auto', !mobileViewOpen || !selectedOrder ? 'block' : 'hidden xl:block')}>
+      <div className="grid grid-cols-1 xl:grid-cols-[256px_minmax(420px,1fr)_280px] min-[1380px]:grid-cols-[280px_minmax(420px,1fr)_300px] gap-3 2xl:gap-4 items-start">
+        <div className={cn('min-w-0 xl:h-[calc(100vh-220px)] xl:overflow-y-auto', !mobileViewOpen || !selectedOrder ? 'block' : 'hidden xl:block')}>
           <AdminOrderQueue orders={orders} selectedOrderId={selectedOrder?.id || null} onSelectOrder={(ord) => { setSelectedOrder(ord); setMobileViewOpen(true); setMobileTab('detalle'); setOrders((prev) => prev.map((o) => (o.id === ord.id ? { ...o, mensajes_no_leidos: 0 } : o))); }} searchTerm={searchTerm} onSearchChange={setSearchTerm} />
         </div>
-        <div className={cn('xl:col-span-5 xl:h-[calc(100vh-220px)] xl:overflow-y-auto', mobileViewOpen && selectedOrder && mobileTab === 'detalle' ? 'block' : 'hidden xl:block')}>
+        <div className={cn('min-w-0 xl:h-[calc(100vh-220px)] xl:overflow-y-auto', mobileViewOpen && selectedOrder && mobileTab === 'detalle' ? 'block' : 'hidden xl:block')}>
           <AdminOrderDetail order={selectedOrder} onUpdateStatus={handleUpdateStatus} onDeleteOrder={handleDeleteOrder} isUpdating={isUpdating} />
         </div>
-        <div className={cn('xl:col-span-4 xl:h-[calc(100vh-220px)] xl:overflow-y-auto', mobileViewOpen && selectedOrder && mobileTab === 'chat' ? 'block' : 'hidden xl:block')}>
+        <div className={cn('min-w-0 xl:h-[calc(100vh-220px)] xl:overflow-y-auto', mobileViewOpen && selectedOrder && mobileTab === 'chat' ? 'block' : 'hidden xl:block')}>
           <AdminOrderChatPanel order={selectedOrder} quickReplies={ADMIN_QUICK_REPLIES} />
         </div>
       </div>

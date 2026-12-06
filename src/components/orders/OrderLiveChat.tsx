@@ -105,7 +105,7 @@ export function OrderLiveChat({
     : 'Canal directo de la orden';
 
   return (
-    <div className={cn('relative flex flex-col h-[540px] xl:h-[calc(100vh-220px)] rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden', className)}>
+    <div className={cn('relative flex flex-col min-w-0 h-[540px] xl:h-[calc(100vh-220px)] rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden', className)}>
       <div className="bg-[#0F172A] text-white p-3.5 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="relative shrink-0">

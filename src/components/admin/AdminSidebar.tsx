@@ -135,7 +135,7 @@ export function AdminSidebar() {
         </div>
       </div>
 
-      <div className="p-3.5 border-t border-white/10 space-y-1 bg-[#0B1222]">
+      <div className="px-3.5 pt-3.5 pb-6 border-t border-white/10 space-y-1 bg-[#0B1222] shrink-0">
         <Link href="/" onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5 px-3 py-2 min-h-[40px] rounded-lg text-slate-200 hover:text-white hover:bg-white/5 font-medium transition-colors text-[13px]">
           <ArrowLeft className="h-4 w-4 text-catador-amber-oak" strokeWidth={1.75} />
           <span>Ver Tienda</span>

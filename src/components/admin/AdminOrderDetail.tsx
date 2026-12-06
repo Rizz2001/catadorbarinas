@@ -61,15 +61,15 @@ export function AdminOrderDetail({
       : 'Delivery en Motorizado';
 
   const summaryCells = [
-    { label: 'Subtotal', primary: formatUsd(order.subtotal_usd), secondary: formatVes(order.subtotal_ves), primaryClass: 'font-extrabold text-slate-900', secondaryClass: 'text-slate-500' },
-    { label: 'Delivery', primary: formatUsd(order.delivery_usd), secondary: formatVes(order.delivery_ves), primaryClass: 'font-extrabold text-slate-900', secondaryClass: 'text-slate-500' },
-    { label: 'Total Orden', primary: formatUsd(order.total_usd), secondary: formatVes(order.total_ves), primaryClass: 'font-black text-[#0F172A]', secondaryClass: 'text-slate-600 font-bold' },
-    { label: 'Tasa BCV', primary: `Bs. ${order.tasa_bcv.toFixed(2)}`, secondary: 'por $1.00 USD', primaryClass: 'font-black text-amber-600', secondaryClass: 'text-slate-400' },
+    { label: 'Subtotal', primary: formatUsd(order.subtotal_usd), secondary: formatVes(order.subtotal_ves), primaryClass: 'font-bold text-slate-900', secondaryClass: 'text-slate-500' },
+    { label: 'Delivery', primary: formatUsd(order.delivery_usd), secondary: formatVes(order.delivery_ves), primaryClass: 'font-bold text-slate-900', secondaryClass: 'text-slate-500' },
+    { label: 'Total Orden', primary: formatUsd(order.total_usd), secondary: formatVes(order.total_ves), primaryClass: 'font-bold text-[#0F172A]', secondaryClass: 'text-slate-600 font-semibold' },
+    { label: 'Tasa BCV', primary: `Bs. ${order.tasa_bcv.toFixed(2)}`, secondary: 'por $1.00 USD', primaryClass: 'font-bold text-amber-600', secondaryClass: 'text-slate-500' },
   ];
 
   return (
-    <div className="flex flex-col xl:h-[calc(100vh-220px)] xl:overflow-y-auto rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-sm">
-      <div className="p-3.5 sm:p-4 border-b border-slate-200 bg-slate-50 space-y-3 shrink-0">
+    <div className="flex flex-col min-w-0 xl:h-[calc(100vh-220px)] xl:overflow-y-auto rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-sm">
+      <div className="p-3.5 sm:p-4 border-b border-slate-200 bg-slate-50 space-y-3 shrink-0 min-w-0">
         {onBackToList && (
           <button type="button" onClick={onBackToList} className="xl:hidden flex items-center gap-1.5 px-3 py-2 min-h-[42px] rounded-xl bg-slate-200/80 hover:bg-slate-300 text-slate-800 font-extrabold text-xs w-full transition-colors cursor-pointer">
             <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
@@ -104,13 +104,15 @@ export function AdminOrderDetail({
         <AdminOrderStatusStepper order={order} isUpdating={isUpdating} onUpdateStatus={onUpdateStatus} onRequestDelete={() => setShowDeleteModal(true)} />
       </div>
 
-      <div className="p-3.5 sm:p-4 space-y-4 text-xs">
-        <div className="grid grid-cols-2 sm:grid-cols-4 rounded-xl bg-slate-50 border border-slate-200 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 tabular-nums">
+      <div className="p-3.5 sm:p-4 space-y-4 text-xs min-w-0">
+        <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50/80 border border-slate-200/80 p-3 tabular-nums">
           {summaryCells.map((cell) => (
-            <div key={cell.label} className="p-3">
-              <span className="text-[11px] text-slate-500 font-semibold block">{cell.label}</span>
-              <span className={`text-sm ${cell.primaryClass}`}>{cell.primary}</span>
-              <span className={`text-[10px] block ${cell.secondaryClass}`}>{cell.secondary}</span>
+            <div key={cell.label} className="rounded-lg bg-white border border-slate-200/70 p-2.5 min-w-0 space-y-0.5">
+              <span className="text-[11px] text-slate-500 font-semibold block truncate">{cell.label}</span>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                <span className={`text-sm whitespace-nowrap ${cell.primaryClass}`}>{cell.primary}</span>
+                <span className={`text-[11px] whitespace-nowrap ${cell.secondaryClass}`}>{cell.secondary}</span>
+              </div>
             </div>
           ))}
         </div>

@@ -326,10 +326,10 @@ export default function AdminProductosPage() {
   }, [images, search]);
 
   return (
-    <main className="p-4 sm:p-6 space-y-5 max-w-6xl">
+    <main className="p-4 sm:p-6 space-y-5 max-w-6xl min-w-0">
       {/* Encabezado */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200/90 pb-4">
-        <div>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200/90 pb-4 min-w-0">
+        <div className="min-w-0">
           <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-slate-400">
             Gestión Fotográfica por Categorías
           </span>

@@ -135,9 +135,9 @@ export default function AdminUsuariosPage() {
   }, [users]);
 
   return (
-    <main className="p-4 sm:p-6 space-y-5 max-w-6xl">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200/90 pb-4">
-        <div>
+    <main className="p-4 sm:p-6 space-y-5 max-w-6xl min-w-0">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200/90 pb-4 min-w-0">
+        <div className="min-w-0">
           <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-slate-400">
             Directorio y Control de Acceso
           </span>
@@ -163,7 +163,7 @@ export default function AdminUsuariosPage() {
 
       {/* Banda de KPIs Reconciliados de Roles */}
       <div className="grid grid-cols-2 lg:grid-cols-4 bg-white rounded-xl border border-slate-200/90 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/90">
-        <div className="p-4">
+        <div className="p-4 min-w-0">
           <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500">
             Cuentas Registradas
           </span>
@@ -174,7 +174,7 @@ export default function AdminUsuariosPage() {
             <span className="text-[11px] font-semibold text-slate-400">perfiles</span>
           </div>
         </div>
-        <div className="p-4">
+        <div className="p-4 min-w-0">
           <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500">
             Clientes Verificados
           </span>
@@ -185,7 +185,7 @@ export default function AdminUsuariosPage() {
             <span className="text-[11px] font-semibold text-slate-400">compradores</span>
           </div>
         </div>
-        <div className="p-4">
+        <div className="p-4 min-w-0">
           <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500">
             Administradores CMS
           </span>
@@ -196,7 +196,7 @@ export default function AdminUsuariosPage() {
             <span className="text-[11px] font-semibold text-slate-400">acceso total</span>
           </div>
         </div>
-        <div className="p-4">
+        <div className="p-4 min-w-0">
           <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500">
             Cuentas Suspendidas
           </span>

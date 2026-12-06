@@ -78,7 +78,7 @@ export default function AdminInicioCmsPage() {
   }
 
   return (
-    <main className="p-4 sm:p-6 space-y-5 max-w-6xl">
+    <main className="p-4 sm:p-6 space-y-5 max-w-6xl min-w-0">
       <AdminPageHeader
         section="Portada"
         title="Portada de la Tienda"
