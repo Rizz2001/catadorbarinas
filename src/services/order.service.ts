@@ -7,7 +7,8 @@ import {
   getEffectivePriceUsd,
   getUnitsPerPurchaseMode,
 } from '@/lib/inventory';
-import { calculateSmartDeliveryQuote } from '@/lib/delivery';
+import { calculateSmartDeliveryQuote, hasValidGpsCoordinates } from '@/lib/delivery';
+import { getStoreScheduleStatus } from '@/lib/schedule';
 import { fetchProductById } from '@/services/foxdata.service';
 import { fetchBcvRateFromDolarApi } from '@/services/bcv.service';
 import type { CartItem, Product, PurchaseMode, StoreConfig } from '@/types';
@@ -305,6 +306,11 @@ async function resolveAndValidateOrderItems(
  * todo precio, tasa BCV, stock y costo de envío se recalcula en el servidor.
  */
 export async function createOrder(payload: CreateOrderPayload): Promise<PedidoConDetalles> {
+  const schedule = getStoreScheduleStatus();
+  if (!schedule.isOpen) {
+    throw new OrderError(schedule.closedMessage, 403);
+  }
+
   const usuarioId = typeof payload.usuarioId === 'string' ? payload.usuarioId.trim() : '';
   const clienteNombre = typeof payload.clienteNombre === 'string' ? payload.clienteNombre.trim() : '';
   const clienteTelefono =
@@ -321,6 +327,15 @@ export async function createOrder(payload: CreateOrderPayload): Promise<PedidoCo
   if (payload.tipoEntrega !== 'delivery' && payload.tipoEntrega !== 'pickup') {
     throw new OrderError('Tipo de entrega inválido.', 400);
   }
+  if (
+    payload.tipoEntrega === 'delivery' &&
+    !hasValidGpsCoordinates(payload.latitudEntrega, payload.longitudEntrega)
+  ) {
+    throw new OrderError(
+      'Para envíos por delivery debes compartir tu ubicación exacta mediante GPS.',
+      400
+    );
+  }
 
   const storeConfig = await fetchActiveStoreConfig();
   assertPaymentMethodEnabled(payload.pago?.metodoPago, storeConfig);
@@ -335,7 +350,6 @@ export async function createOrder(payload: CreateOrderPayload): Promise<PedidoCo
     deliveryType: payload.tipoEntrega,
     userLat: payload.latitudEntrega ?? null,
     userLng: payload.longitudEntrega ?? null,
-    zonaBarinas: payload.zonaBarinas ?? undefined,
     storeConfig,
   });
 
@@ -379,8 +393,8 @@ export async function createOrder(payload: CreateOrderPayload): Promise<PedidoCo
     direccion_entrega:
       payload.tipoEntrega === 'pickup'
         ? storeConfig?.direccion_fisica || 'Retiro en Tienda - Gran Catador Barinas'
-        : payload.direccionEntrega?.trim() || null,
-    zona_barinas: payload.zonaBarinas?.trim() || null,
+        : `Ubicación GPS (${payload.latitudEntrega!.toFixed(6)}, ${payload.longitudEntrega!.toFixed(6)})`,
+    zona_barinas: null,
     subtotal_usd: subtotalUsd,
     subtotal_ves: subtotalVes,
     delivery_usd: deliveryUsd,

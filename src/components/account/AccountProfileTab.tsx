@@ -132,24 +132,20 @@ export function AccountProfileTab({
           {onSelectZone && (
             <div>
               <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
-                Sector / Zona en Barinas (Referencia de Delivery)
+                Sector de referencia (Opcional)
               </label>
               <select
                 value={selectedZone}
                 onChange={(e) => {
                   const zone = e.target.value;
                   onSelectZone(zone);
-                  const coords = zone ? BARINAS_ZONE_COORDS[zone] : null;
-                  if (coords && !formData.direccion.trim()) {
-                    onChange('direccion', `${zone} - `);
-                  }
-                  if (coords && !formData.latitud) {
-                    onChangeLocation(coords.lat, coords.lng);
+                  if (zone && !formData.direccion.trim()) {
+                    onChange('direccion', zone);
                   }
                 }}
                 className="w-full min-h-[44px] rounded-full border border-slate-200 bg-[#F7F8FA] focus:bg-white px-4 py-2 text-base md:text-sm text-slate-900 focus:outline-none focus:border-catador-blue"
               >
-                <option value="">Selecciona tu sector o detecta GPS abajo</option>
+                <option value="">Detecta tu ubicación GPS exacta abajo</option>
                 {BARINAS_ZONES.map((z) => (
                   <option key={z} value={z}>
                     {z}

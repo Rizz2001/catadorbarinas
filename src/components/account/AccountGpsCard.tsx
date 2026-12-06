@@ -1,7 +1,7 @@
 'use client';
 
 import { Crosshair, ExternalLink, Loader2, Navigation, Truck } from 'lucide-react';
-import { BARINAS_ZONE_COORDS, calculateDistanceKm, getDeliveryTierInfo } from '@/lib/delivery';
+import { calculateDistanceKm, getDeliveryTierInfo } from '@/lib/delivery';
 import { formatUsd, formatVes, convertUsdToVes } from '@/lib/currency';
 import { useStoreConfigStore } from '@/store/useStoreConfigStore';
 import { useBcvStore } from '@/store/useBcvStore';
@@ -19,7 +19,6 @@ interface AccountGpsCardProps {
 export function AccountGpsCard({
   latitud,
   longitud,
-  selectedZone,
   locatingGps,
   gpsStatus,
   onDetectGps,
@@ -30,12 +29,10 @@ export function AccountGpsCard({
 
   const storeLat = Number(storeConfig?.tienda_lat ?? 8.6226);
   const storeLng = Number(storeConfig?.tienda_lng ?? -70.2075);
-  const zoneInfo = selectedZone ? BARINAS_ZONE_COORDS[selectedZone] : null;
-
   const hasExactGps = typeof latitud === 'number' && typeof longitud === 'number';
   const distanceKm = hasExactGps
     ? calculateDistanceKm(storeLat, storeLng, latitud!, longitud!)
-    : zoneInfo?.approxKm ?? null;
+    : null;
   const quoteInfo =
     distanceKm !== null ? getDeliveryTierInfo(distanceKm, storeConfig) : null;
 
@@ -81,7 +78,7 @@ export function AccountGpsCard({
                 {quoteInfo.tierBadge} · {distanceKm} km
               </span>
               <span className="text-[11px] text-slate-500 block">
-                {hasExactGps ? 'Calculado por GPS guardado' : `Referencia por sector (${selectedZone})`}
+                Calculado por ubicación GPS guardada
               </span>
             </div>
           </div>

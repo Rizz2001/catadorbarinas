@@ -24,6 +24,7 @@ interface CheckoutStepSummaryProps {
   bcvRate: number;
   deliveryQuote: DeliveryQuoteResult;
   isSubmitting: boolean;
+  isStoreOpen?: boolean;
   isEmailConfirmed?: boolean;
   onResendConfirmEmail?: () => void;
   resendingEmail?: boolean;
@@ -44,6 +45,7 @@ export function CheckoutStepSummary({
   bcvRate,
   deliveryQuote,
   isSubmitting,
+  isStoreOpen = true,
   isEmailConfirmed = true,
   onResendConfirmEmail,
   resendingEmail = false,
@@ -168,11 +170,11 @@ export function CheckoutStepSummary({
 
           <button
             type="button"
-            disabled={isSubmitting || items.length === 0 || !isEmailConfirmed}
+            disabled={isSubmitting || items.length === 0 || !isEmailConfirmed || !isStoreOpen}
             onClick={onProcessOrder}
             className={cn(
               'w-full sm:flex-1 min-h-[48px] flex items-center justify-center gap-2 rounded-full p-3.5 text-sm font-extrabold text-white shadow-sm transition-all active:scale-[0.99]',
-              !isEmailConfirmed
+              !isEmailConfirmed || !isStoreOpen
                 ? 'bg-slate-400 cursor-not-allowed'
                 : 'bg-emerald-600 hover:bg-emerald-700 cursor-pointer'
             )}
@@ -182,6 +184,8 @@ export function CheckoutStepSummary({
                 <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5}/>
                 <span>Procesando orden...</span>
               </>
+            ) : !isStoreOpen ? (
+              <span>Fuera de horario (8:00 AM – 8:40 PM)</span>
             ) : !isEmailConfirmed ? (
               <span>Confirma tu correo para ordenar</span>
             ) : (

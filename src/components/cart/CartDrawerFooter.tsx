@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { useStoreSchedule } from '@/hooks/useStoreSchedule';
+import { StoreClosedBanner } from '@/components/checkout/StoreClosedBanner';
 import { CartPriceSummaryRows } from './CartPriceSummaryRows';
 
 interface CartDrawerFooterProps {
@@ -16,15 +18,19 @@ interface CartDrawerFooterProps {
 }
 
 /**
- * Pie fijo (sticky) del cajón del carrito: muestra solo costos de productos y redirige directo a /checkout.
+ * Pie fijo (sticky) del cajón del carrito: muestra costos de productos, aviso de horario si está cerrado y acceso a /checkout.
  */
 export function CartDrawerFooter({
   totals,
   bcvRate,
   onCloseCart,
 }: CartDrawerFooterProps) {
+  const schedule = useStoreSchedule();
+
   return (
-    <div className="sticky bottom-0 shrink-0 border-t border-gray-100 bg-white px-4 py-3.5 sm:px-5 sm:py-4 space-y-3.5 shadow-[0_-6px_24px_-10px_rgba(15,23,42,0.1)]">
+    <div className="sticky bottom-0 shrink-0 border-t border-gray-100 bg-white px-4 py-3.5 sm:px-5 sm:py-4 space-y-3 shadow-[0_-6px_24px_-10px_rgba(15,23,42,0.1)]">
+      <StoreClosedBanner schedule={schedule} compact />
+
       <CartPriceSummaryRows
         subtotalUsd={totals.subtotalUsd}
         subtotalVes={totals.subtotalVes}

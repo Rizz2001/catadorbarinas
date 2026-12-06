@@ -8,8 +8,9 @@ import { useBcvStore } from '@/store/useBcvStore';
 import { useStoreConfigStore } from '@/store/useStoreConfigStore';
 import { useDeliveryStore } from '@/store/useDeliveryStore';
 import { useCartTotals } from '@/hooks/useCartTotals';
+import { useStoreSchedule } from '@/hooks/useStoreSchedule';
 import { convertUsdToVes, formatUsd, formatVes } from '@/lib/currency';
-import { calculateSmartDeliveryQuote } from '@/lib/delivery';
+import { calculateSmartDeliveryQuote, hasValidGpsCoordinates } from '@/lib/delivery';
 import {
   CheckoutDeliveryForm,
   CheckoutPaymentForm,
@@ -18,6 +19,7 @@ import {
   CheckoutStepSummary,
   CheckoutStepLiveChat,
   CheckoutAuthGate,
+  StoreClosedBanner,
   DeliveryDataState,
   PaymentDataState,
 } from '@/components/checkout';
@@ -30,9 +32,9 @@ export default function CheckoutPage() {
   const bcvRate = useBcvStore((state) => state.rateInfo.rate);
   const storeConfig = useStoreConfigStore((state) => state.config);
   const baseTotals = useCartTotals();
+  const schedule = useStoreSchedule();
 
   const [userId, setUserId] = useState<string | null>(null);
-  const [profileAddress, setProfileAddress] = useState<string | null>(null);
   const [authChecking, setAuthChecking] = useState<boolean>(true);
   const [currentStep, setCurrentStep] = useState<CheckoutWizardStep>(1);
   const [createdOrder, setCreatedOrder] = useState<PedidoConDetalles | null>(null);
@@ -41,18 +43,19 @@ export default function CheckoutPage() {
   const [checkoutResendMsg, setCheckoutResendMsg] = useState<string | null>(null);
 
   const [deliveryData, setDeliveryData] = useState<DeliveryDataState>(() => {
-    const saved = useDeliveryStore.getState();
+      const saved = useDeliveryStore.getState();
+    const hasSavedGps = hasValidGpsCoordinates(saved.latitud, saved.longitud);
     return {
       nombre: '',
       cedula: '',
       telefono: '',
       email: '',
       tipoEntrega: saved.deliveryType || 'delivery',
-      direccion: saved.direccion || '',
-      zonaBarinas: saved.zonaBarinas || 'Alto Barinas Norte',
+      direccion: hasSavedGps ? `Ubicación GPS (${saved.latitud!.toFixed(6)}, ${saved.longitud!.toFixed(6)})` : '',
+      zonaBarinas: '',
       notas: '',
-      latitud: saved.latitud ?? null,
-      longitud: saved.longitud ?? null,
+      latitud: hasSavedGps ? saved.latitud : null,
+      longitud: hasSavedGps ? saved.longitud : null,
     };
   });
 
@@ -74,51 +77,49 @@ export default function CheckoutPage() {
         setIsEmailConfirmed(Boolean(confirmed));
 
         const deliveryStore = useDeliveryStore.getState();
-        let savedDireccion = typeof perfil?.direccion === 'string' ? perfil.direccion.trim() : '';
+        const profileHasGps = hasValidGpsCoordinates(perfil?.latitud, perfil?.longitud);
 
-        if (!savedDireccion) {
-          const { data: ultimoPedido } = await supabase
-            .from('pedidos')
-            .select('direccion_entrega')
-            .eq('usuario_id', user.id)
-            .not('direccion_entrega', 'is', null)
-            .neq('direccion_entrega', '')
-            .order('created_at', { ascending: false })
-            .limit(1)
-            .maybeSingle();
-
-          if (!active) return;
-          if (typeof ultimoPedido?.direccion_entrega === 'string') {
-            savedDireccion = ultimoPedido.direccion_entrega.trim();
-          }
-        }
-
-        setProfileAddress(savedDireccion || null);
         deliveryStore.hydrateFromProfile({
           userId: user.id,
-          direccion: savedDireccion || null,
-          latitud: typeof perfil?.latitud === 'number' ? perfil.latitud : null,
-          longitud: typeof perfil?.longitud === 'number' ? perfil.longitud : null,
+          direccion: profileHasGps ? `Ubicación GPS (${perfil.latitud}, ${perfil.longitud})` : null,
+          latitud: profileHasGps ? (perfil!.latitud as number) : null,
+          longitud: profileHasGps ? (perfil!.longitud as number) : null,
         });
         const updatedStore = useDeliveryStore.getState();
+        const storeHasGps = hasValidGpsCoordinates(updatedStore.latitud, updatedStore.longitud);
 
-        setDeliveryData((prev) => ({
-          ...prev,
-          nombre: perfil?.nombre || prev.nombre,
-          cedula: perfil?.cedula || prev.cedula,
-          telefono: perfil?.telefono || prev.telefono,
-          direccion: prev.direccion.trim() || updatedStore.direccion || savedDireccion || '',
-          zonaBarinas: updatedStore.zonaBarinas || prev.zonaBarinas,
-          email: user.email || prev.email,
-          latitud:
-            prev.latitud ??
-            updatedStore.latitud ??
-            (typeof perfil?.latitud === 'number' ? perfil.latitud : null),
-          longitud:
-            prev.longitud ??
-            updatedStore.longitud ??
-            (typeof perfil?.longitud === 'number' ? perfil.longitud : null),
-        }));
+        setDeliveryData((prev) => {
+          const prevHasGps = hasValidGpsCoordinates(prev.latitud, prev.longitud);
+          const resolvedLat = prevHasGps
+            ? prev.latitud
+            : storeHasGps
+            ? updatedStore.latitud
+            : profileHasGps
+            ? (perfil!.latitud as number)
+            : null;
+          const resolvedLng = prevHasGps
+            ? prev.longitud
+            : storeHasGps
+            ? updatedStore.longitud
+            : profileHasGps
+            ? (perfil!.longitud as number)
+            : null;
+
+          return {
+            ...prev,
+            nombre: perfil?.nombre || prev.nombre,
+            cedula: perfil?.cedula || prev.cedula,
+            telefono: perfil?.telefono || prev.telefono,
+            email: user.email || prev.email,
+            latitud: resolvedLat,
+            longitud: resolvedLng,
+            direccion:
+              resolvedLat && resolvedLng
+                ? `Ubicación GPS (${resolvedLat.toFixed(6)}, ${resolvedLng.toFixed(6)})`
+                : '',
+            zonaBarinas: '',
+          };
+        });
       }
       setAuthChecking(false);
     }
@@ -135,7 +136,6 @@ export default function CheckoutPage() {
       deliveryType: deliveryData.tipoEntrega,
       userLat: deliveryData.latitud,
       userLng: deliveryData.longitud,
-      zonaBarinas: deliveryData.zonaBarinas,
       storeConfig,
     });
   }, [
@@ -144,7 +144,6 @@ export default function CheckoutPage() {
     deliveryData.tipoEntrega,
     deliveryData.latitud,
     deliveryData.longitud,
-    deliveryData.zonaBarinas,
     storeConfig,
   ]);
 
@@ -196,12 +195,21 @@ export default function CheckoutPage() {
 
   const handleNextFromStep1 = () => {
     setErrorMessage(null);
+    if (!schedule.isOpen) {
+      setErrorMessage(schedule.closedMessage);
+      return;
+    }
     if (!deliveryData.nombre.trim() || !deliveryData.cedula.trim() || !deliveryData.telefono.trim()) {
       setErrorMessage('Por favor completa tus datos obligatorios: Nombre, Cédula y Teléfono.');
       return;
     }
-    if (deliveryData.tipoEntrega === 'delivery' && !deliveryData.direccion.trim()) {
-      setErrorMessage('Por favor indica tu dirección exacta de entrega o usa el botón de Ubicación GPS.');
+    if (
+      deliveryData.tipoEntrega === 'delivery' &&
+      !hasValidGpsCoordinates(deliveryData.latitud, deliveryData.longitud)
+    ) {
+      setErrorMessage(
+        'Para envíos por delivery debes compartir tu ubicación exacta mediante GPS (o seleccionar Retiro en Sede).'
+      );
       return;
     }
     setCurrentStep(2);
@@ -247,6 +255,10 @@ export default function CheckoutPage() {
 
   const handleProcessOrder = async () => {
     setErrorMessage(null);
+    if (!schedule.isOpen) {
+      setErrorMessage(schedule.closedMessage);
+      return;
+    }
     if (!userId) {
       setErrorMessage('Debes registrarte o iniciar sesión para poder procesar tu compra.');
       return;
@@ -290,8 +302,12 @@ export default function CheckoutPage() {
         clienteCedula: deliveryData.cedula,
         clienteEmail: deliveryData.email,
         tipoEntrega: deliveryData.tipoEntrega,
-        direccionEntrega: deliveryData.direccion,
-        zonaBarinas: deliveryData.zonaBarinas,
+        direccionEntrega:
+          deliveryData.tipoEntrega === 'delivery' &&
+          hasValidGpsCoordinates(deliveryData.latitud, deliveryData.longitud)
+            ? `Ubicación GPS (${deliveryData.latitud!.toFixed(6)}, ${deliveryData.longitud!.toFixed(6)})`
+            : '',
+        zonaBarinas: null,
         notas: `${deliveryData.notas || ''}${gpsNote}`.trim(),
         latitudEntrega: deliveryData.latitud ?? null,
         longitudEntrega: deliveryData.longitud ?? null,
@@ -324,10 +340,14 @@ export default function CheckoutPage() {
       if (!res.ok) throw new Error(data.error || 'Error al guardar el pedido en el servidor');
 
       if (data.success && data.order) {
-        if (deliveryData.tipoEntrega === 'delivery' && deliveryData.direccion.trim()) {
+        if (
+          deliveryData.tipoEntrega === 'delivery' &&
+          hasValidGpsCoordinates(deliveryData.latitud, deliveryData.longitud)
+        ) {
+          const gpsLabel = `Ubicación GPS (${deliveryData.latitud!.toFixed(6)}, ${deliveryData.longitud!.toFixed(6)})`;
           useDeliveryStore.getState().applyProfileSavedLocation({
             userId,
-            direccion: deliveryData.direccion,
+            direccion: gpsLabel,
             latitud: deliveryData.latitud ?? null,
             longitud: deliveryData.longitud ?? null,
           });
@@ -335,7 +355,7 @@ export default function CheckoutPage() {
             void supabase
               .from('perfiles')
               .update({
-                direccion: deliveryData.direccion.trim(),
+                direccion: gpsLabel,
                 latitud: deliveryData.latitud ?? null,
                 longitud: deliveryData.longitud ?? null,
                 updated_at: new Date().toISOString(),
@@ -383,6 +403,8 @@ export default function CheckoutPage() {
         }}
       />
 
+      {currentStep < 4 && <StoreClosedBanner schedule={schedule} />}
+
       {errorMessage && (
         <div className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-100 text-xs font-semibold text-red-700 animate-in fade-in">
           <AlertCircle className="h-4 w-4 shrink-0 text-red-500" />
@@ -405,13 +427,6 @@ export default function CheckoutPage() {
             onChange={(updated) => {
               const store = useDeliveryStore.getState();
               if (updated.tipoEntrega) store.setDeliveryType(updated.tipoEntrega);
-              if (updated.direccion !== undefined && updated.latitud === undefined) {
-                store.setManualAddress(updated.direccion);
-              }
-              if (updated.zonaBarinas !== undefined) {
-                store.clearGpsLocation();
-                store.setZoneWithFallbackCoords(updated.zonaBarinas, null, null);
-              }
               if (typeof updated.latitud === 'number' && typeof updated.longitud === 'number') {
                 store.setGpsLocation(updated.latitud, updated.longitud, updated.direccion);
               }
@@ -419,17 +434,17 @@ export default function CheckoutPage() {
             }}
             deliveryQuote={deliveryQuote}
             bcvRate={bcvRate}
-            profileAddress={profileAddress}
             storeAddress={storeConfig?.direccion_fisica}
           />
 
           <div className="pt-2 flex justify-end">
             <button
               type="button"
+              disabled={!schedule.isOpen}
               onClick={handleNextFromStep1}
-              className="w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 rounded-full bg-catador-blue hover:bg-catador-blue-dark px-6 py-3 text-sm font-extrabold text-white shadow-sm transition-all cursor-pointer"
+              className="w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 rounded-full bg-catador-blue hover:bg-catador-blue-dark disabled:bg-slate-300 disabled:cursor-not-allowed px-6 py-3 text-sm font-extrabold text-white shadow-sm transition-all cursor-pointer"
             >
-              <span>Continuar al Pago</span>
+              <span>{schedule.isOpen ? 'Continuar al Pago' : 'Fuera de horario (8:00 AM – 8:40 PM)'}</span>
               <ArrowRight className="h-4 w-4" strokeWidth={2} />
             </button>
           </div>
@@ -490,6 +505,7 @@ export default function CheckoutPage() {
           bcvRate={bcvRate}
           deliveryQuote={deliveryQuote}
           isSubmitting={isSubmitting}
+          isStoreOpen={schedule.isOpen}
           isEmailConfirmed={isEmailConfirmed}
           onResendConfirmEmail={handleResendCheckoutEmail}
           resendingEmail={checkoutResending}

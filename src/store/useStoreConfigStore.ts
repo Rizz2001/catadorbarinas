@@ -3,6 +3,7 @@
 import { create } from 'zustand';
 import { StoreConfig } from '@/types';
 import { APP_CONFIG, OFFICIAL_LOGO_PATH } from '@/constants/config';
+import { STORE_HOURS_DISPLAY } from '@/lib/schedule';
 import { MOCK_HOME_CMS_RESPONSE } from '@/constants/home-cms.mock';
 import { getStoreConfig, updateStoreConfig as updateStoreConfigService } from '@/services/cms.service';
 
@@ -13,7 +14,7 @@ export const DEFAULT_STORE_CONFIG: StoreConfig = {
   rif: 'J-50123456-7',
   telefono_atencion: APP_CONFIG.phone,
   direccion_fisica: APP_CONFIG.address,
-  horario_despacho: 'Lunes a Domingo: 8:00 AM - 9:00 PM',
+  horario_despacho: STORE_HOURS_DISPLAY,
   delivery_base_usd: 1.5,
   delivery_corta_usd: 1.5,
   delivery_media_usd: 2.5,

@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { MapPin, Phone, Clock } from 'lucide-react';
 import { APP_CONFIG, OFFICIAL_LOGO_ALT, resolveOfficialLogo } from '@/constants/config';
+import { STORE_HOURS_DISPLAY } from '@/lib/schedule';
 import { useStoreConfigStore } from '@/store/useStoreConfigStore';
 
 const PAYMENT_PILLS = ['Pago Móvil', 'Transferencia', 'Zelle', 'Efectivo USD'];
@@ -81,7 +82,7 @@ export function Footer() {
             <div className="flex items-center gap-2.5 pt-2 border-t border-white/10 text-slate-300">
               <Clock className="h-4 w-4 text-catador-amber-oak shrink-0" strokeWidth={1.5}/>
               <span>
-                {storeConfig?.horario_despacho || 'Lunes a Domingo: 8:00 AM - 9:00 PM'}
+                {storeConfig?.horario_despacho || STORE_HOURS_DISPLAY}
               </span>
             </div>
           </div>

@@ -17,6 +17,13 @@ export const BARINAS_ZONE_COORDS: Record<string, { lat: number; lng: number; app
   'Otra zona (Barinas)': { lat: 8.6110, lng: -70.2250, approxKm: 4.5 },
 };
 
+export function hasValidGpsCoordinates(lat?: unknown, lng?: unknown): boolean {
+  if (typeof lat !== 'number' || typeof lng !== 'number') return false;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+  if (lat === 0 && lng === 0) return false;
+  return lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+}
+
 /**
  * Calcula la distancia vial estimada en kilómetros entre dos coordenadas GPS (Fórmula de Haversine × factor vial urbano 1.25)
  */
@@ -135,7 +142,6 @@ export function calculateSmartDeliveryQuote(params: {
   deliveryType: 'delivery' | 'pickup';
   userLat?: number | null;
   userLng?: number | null;
-  zonaBarinas?: string;
   storeConfig?: StoreConfig | null;
 }): DeliveryQuoteResult {
   const {
@@ -143,7 +149,6 @@ export function calculateSmartDeliveryQuote(params: {
     deliveryType,
     userLat,
     userLng,
-    zonaBarinas,
     storeConfig,
   } = params;
 
@@ -188,13 +193,26 @@ export function calculateSmartDeliveryQuote(params: {
   const maxUnitsMoto = Number(storeConfig?.delivery_max_unidades_motorizado ?? 24);
   const heavyLoadSurcharge = Number(storeConfig?.delivery_recargo_vehiculo_usd ?? 3.50);
 
-  // 1. Calcular distancia en km desde la tienda hasta el destino
-  let distanceKm = 2.5;
-  if (typeof userLat === 'number' && typeof userLng === 'number') {
-    distanceKm = calculateDistanceKm(storeLat, storeLng, userLat, userLng);
-  } else if (zonaBarinas && BARINAS_ZONE_COORDS[zonaBarinas]) {
-    distanceKm = BARINAS_ZONE_COORDS[zonaBarinas].approxKm;
+  if (!hasValidGpsCoordinates(userLat, userLng)) {
+    return {
+      distanceKm: 0,
+      transportType: 'motorizado',
+      shippingUsd: 0,
+      baseFeeUsd: 0,
+      distanceFeeUsd: 0,
+      heavyLoadSurchargeUsd: 0,
+      isFreeShipping: false,
+      totalBoxesEquivalent,
+      totalUnitsEquivalent,
+      reasonText: 'Comparte tu ubicación GPS exacta para cotizar el delivery',
+      tierName: 'Pendiente por ubicación GPS',
+      tierBadge: 'Requiere GPS',
+      detailsBreakdown: 'La tarifa se calcula automáticamente al capturar tu ubicación satelital GPS.',
+    };
   }
+
+  // 1. Calcular distancia exacta en km desde la tienda hasta la ubicación GPS
+  const distanceKm = calculateDistanceKm(storeLat, storeLng, userLat!, userLng!);
 
   // 2. Obtener la franja tarifaria por distancia
   const tierInfo = getDeliveryTierInfo(distanceKm, storeConfig);

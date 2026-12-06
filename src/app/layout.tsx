@@ -104,7 +104,7 @@ export default function RootLayout({
       latitude: 8.6226,
       longitude: -70.2075,
     },
-    openingHours: 'Mo-Su 08:00-21:00',
+    openingHours: 'Mo-Su 08:00-20:40',
     priceRange: '$$',
     currenciesAccepted: 'USD, VES',
     paymentAccepted: 'Pago Móvil, Zelle, Efectivo USD, Punto de Venta',

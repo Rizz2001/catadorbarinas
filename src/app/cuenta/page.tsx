@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { User, Package, Shield, Loader2, ChevronRight, Home } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { useDeliveryStore } from '@/store/useDeliveryStore';
-import { BARINAS_ZONE_COORDS } from '@/lib/delivery';
+import { BARINAS_ZONE_COORDS, hasValidGpsCoordinates } from '@/lib/delivery';
 import { PedidoConDetalles } from '@/types';
 import { Database } from '@/types/supabase';
 import {
@@ -187,15 +187,13 @@ function CuentaContent() {
       useDeliveryStore.getState().applyProfileSavedLocation({
         userId: user.id,
         direccion: formData.direccion,
-        latitud: formData.latitud,
-        longitud: formData.longitud,
+        latitud: hasValidGpsCoordinates(formData.latitud, formData.longitud)
+          ? formData.latitud
+          : null,
+        longitud: hasValidGpsCoordinates(formData.latitud, formData.longitud)
+          ? formData.longitud
+          : null,
       });
-      if (selectedZone && BARINAS_ZONE_COORDS[selectedZone]) {
-        const z = BARINAS_ZONE_COORDS[selectedZone];
-        useDeliveryStore
-          .getState()
-          .setZoneWithFallbackCoords(selectedZone, formData.latitud ?? z.lat, formData.longitud ?? z.lng);
-      }
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3500);
     } catch (err: unknown) {
