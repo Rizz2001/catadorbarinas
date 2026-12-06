@@ -127,6 +127,7 @@ export interface Banner {
 }
 
 export * from './cms-home';
+export * from './seasonal';
 import type {
   BentoCardNode,
   CategoryPillNode,
@@ -134,6 +135,7 @@ import type {
   TrustBadgeNode,
   WeeklyTrendsCmsConfig,
 } from './cms-home';
+import type { SeasonalEffectConfig } from './seasonal';
 
 export type QuickCategory = CategoryPillNode;
 export type TrustMetricItem = TrustBadgeNode;
@@ -189,6 +191,7 @@ export interface StoreConfig {
   bento_cards?: BentoCardNode[] | null;
   flash_sale_campaign?: Partial<FlashSaleCampaign> | null;
   weekly_trends_config?: Partial<WeeklyTrendsCmsConfig> | null;
+  efecto_temporada?: SeasonalEffectConfig | null;
   footer_descripcion?: string | null;
   footer_transparencia_texto?: string | null;
   footer_subdireccion?: string | null;

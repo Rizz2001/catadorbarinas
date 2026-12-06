@@ -6,6 +6,7 @@ import {
   BottomNav,
   Footer,
   CookieConsentBanner,
+  SeasonalOverlay,
 } from '@/components/layout';
 import { getStoreConfigServer } from '@/services/cms.server';
 import {
@@ -83,11 +84,12 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const storeConfig = await getStoreConfigServer();
   const storeJsonLd = {
     '@context': 'https://schema.org',
     '@type': ['LiquorStore', 'GroceryStore'],
@@ -118,6 +120,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(storeJsonLd) }}
         />
         <Header />
+        <SeasonalOverlay initialEffect={storeConfig?.efecto_temporada} />
         <div className="flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
           {children}
         </div>

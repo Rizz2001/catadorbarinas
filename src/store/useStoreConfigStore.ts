@@ -3,6 +3,7 @@
 import { create } from 'zustand';
 import { StoreConfig } from '@/types';
 import { APP_CONFIG, OFFICIAL_LOGO_PATH } from '@/constants/config';
+import { DEFAULT_SEASONAL_EFFECT } from '@/constants/seasonal-effects';
 import { STORE_HOURS_DISPLAY } from '@/lib/schedule';
 import { MOCK_HOME_CMS_RESPONSE } from '@/constants/home-cms.mock';
 import { getStoreConfig, updateStoreConfig as updateStoreConfigService } from '@/services/cms.service';
@@ -44,6 +45,7 @@ export const DEFAULT_STORE_CONFIG: StoreConfig = {
   logo_ancho_px: 200,
   catalogo_titulo: 'Catálogo General Bodegón',
   catalogo_subtitulo: 'Inventario en tiempo real sincronizado con precios oficiales en $ USD y Bs. BCV',
+  efecto_temporada: DEFAULT_SEASONAL_EFFECT,
   seccion_confianza_activa: true,
   metricas_confianza: MOCK_HOME_CMS_RESPONSE.trustBadges,
   footer_descripcion:

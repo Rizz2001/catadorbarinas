@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { ExternalLink, Flame, LayoutGrid, Tags } from 'lucide-react';
+import { ExternalLink, Flame, LayoutGrid, Sparkles, Tags } from 'lucide-react';
 import { AdminPageHeader, TabList, Tab } from '@/components/admin/ui';
 import { buildHomeCmsPayload } from '@/adapters';
 import {
@@ -17,10 +17,11 @@ import {
   FlashSaleCampaignManager,
   FlashSaleProductsSelector,
   QuickCategoriesEditor,
+  SeasonalEffectManager,
   TrustBadgesManager,
 } from '@/components/admin';
 
-type HomeCmsTab = 'nodes' | 'categories' | 'flash';
+type HomeCmsTab = 'nodes' | 'categories' | 'flash' | 'seasonal';
 
 export default function AdminInicioCmsPage() {
   const [activeTab, setActiveTab] = useState<HomeCmsTab>('nodes');
@@ -117,6 +118,11 @@ export default function AdminInicioCmsPage() {
             label="Ofertas Relámpago"
             icon={<Flame className="h-3.5 w-3.5" strokeWidth={1.75} />}
           />
+          <Tab
+            value="seasonal"
+            label="Efectos de Temporada"
+            icon={<Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />}
+          />
         </TabList>
       </div>
 
@@ -149,6 +155,13 @@ export default function AdminInicioCmsPage() {
           />
           <FlashSaleProductsSelector />
         </div>
+      )}
+
+      {activeTab === 'seasonal' && (
+        <SeasonalEffectManager
+          initialEffect={storeConfig?.efecto_temporada}
+          onConfigSaved={setStoreConfig}
+        />
       )}
     </main>
   );
