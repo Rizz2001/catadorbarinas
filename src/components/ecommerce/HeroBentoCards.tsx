@@ -1,22 +1,23 @@
 'use client';
 
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { BentoCardNode, Product } from '@/types';
 import { useCountdown } from '@/hooks/useCountdown';
 import { useIsHydrated } from '@/hooks/useIsHydrated';
+import { useBcvStore } from '@/store/useBcvStore';
+import { useStoreConfigStore } from '@/store/useStoreConfigStore';
+import { DEFAULT_BCV_RATE } from '@/lib/currency';
+import { resolveOfficialLogo } from '@/constants/config';
 import { DynamicLucideIcon } from '@/components/ui';
 import { HeroFeaturedBento } from './HeroFeaturedBento';
 
 interface HeroBentoCardsProps {
   cards: BentoCardNode[];
   slides: Product[];
-  activeIndex: number;
-  onPrevSlide: () => void;
-  onNextSlide: () => void;
-  bcvRate: number;
-  cmsLogo: string;
-  onPauseChange: (paused: boolean) => void;
+  initialBcvRate?: number;
+  initialCmsLogo?: string;
   withHeroOverlap?: boolean;
 }
 
@@ -26,18 +27,35 @@ const BENTO_CARD_CLASS =
 export function HeroBentoCards({
   cards,
   slides,
-  activeIndex,
-  onPrevSlide,
-  onNextSlide,
-  bcvRate,
-  cmsLogo,
-  onPauseChange,
+  initialBcvRate = DEFAULT_BCV_RATE,
+  initialCmsLogo,
   withHeroOverlap = true,
 }: HeroBentoCardsProps) {
   const hydrated = useIsHydrated();
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+
+  const clientBcvRate = useBcvStore((state) => state.rateInfo?.rate);
+  const storeConfig = useStoreConfigStore((state) => state.config);
+  const effectiveBcvRate = hydrated && clientBcvRate ? clientBcvRate : initialBcvRate;
+  const effectiveCmsLogo =
+    (hydrated ? storeConfig?.logo_url : undefined) ||
+    initialCmsLogo ||
+    resolveOfficialLogo(undefined);
+
+  const normalizedSlides = useMemo(() => slides.slice(0, 5), [slides]);
+
+  useEffect(() => {
+    if (normalizedSlides.length <= 1 || isPaused) return;
+    const timer = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % normalizedSlides.length);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [normalizedSlides.length, isPaused]);
+
   const countdownCard = cards.find((c) => c.kind === 'offers_countdown');
   const timeLeft = useCountdown(countdownCard?.endsAt || '');
-  const maxDiscountPct = slides.reduce(
+  const maxDiscountPct = normalizedSlides.reduce(
     (max, item) => Math.max(max, Number(item.discountPercentage || 0)),
     0
   );
@@ -63,13 +81,17 @@ export function HeroBentoCards({
               <HeroFeaturedBento
                 key={card.id}
                 label={card.title}
-                slides={slides}
+                slides={normalizedSlides}
                 activeIndex={activeIndex}
-                onPrevSlide={onPrevSlide}
-                onNextSlide={onNextSlide}
-                bcvRate={bcvRate}
-                cmsLogo={cmsLogo}
-                onPauseChange={onPauseChange}
+                onPrevSlide={() =>
+                  setActiveIndex((prev) => (prev - 1 + normalizedSlides.length) % normalizedSlides.length)
+                }
+                onNextSlide={() =>
+                  setActiveIndex((prev) => (prev + 1) % normalizedSlides.length)
+                }
+                bcvRate={effectiveBcvRate}
+                cmsLogo={effectiveCmsLogo}
+                onPauseChange={setIsPaused}
               />
             );
           }

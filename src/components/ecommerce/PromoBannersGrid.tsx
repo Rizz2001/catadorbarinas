@@ -96,6 +96,7 @@ export function PromoBannersGrid({ banners }: PromoBannersGridProps) {
             alt={card.title}
             fill
             loading="lazy"
+            quality={75}
             sizes="(max-width: 768px) 78vw, 33vw"
             className="object-cover"
             style={{ objectPosition: card.objectPosition }}

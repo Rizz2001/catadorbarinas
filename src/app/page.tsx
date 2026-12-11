@@ -23,6 +23,8 @@ import {
   getAlliedBrandsServer,
   getFaqItemsServer,
 } from '@/services/cms.server';
+import { fetchBcvRateFromDolarApi } from '@/services/bcv.service';
+import { resolveOfficialLogo } from '@/constants/config';
 import {
   buildCatalogItemListJsonLd,
   buildFaqJsonLd,
@@ -50,6 +52,7 @@ export default async function HomePage() {
     storeConfig,
     alliedBrands,
     faqs,
+    bcvInfo,
   ] = await Promise.all([
     fetchHomeCuratedSections(),
     fetchGruposInv(),
@@ -59,6 +62,7 @@ export default async function HomePage() {
     getStoreConfigServer(),
     getAlliedBrandsServer(),
     getFaqItemsServer(true),
+    fetchBcvRateFromDolarApi(),
   ]);
 
   const banners = allBanners.filter((b) => b.activo !== false);
@@ -69,6 +73,15 @@ export default async function HomePage() {
   const leanInitialProducts = allProducts.slice(0, 40);
   const heroBanner = allBanners.find((b) => b.tipo === 'hero') || null;
   const cmsSections = buildHomeCmsPayload(storeConfig, quickCategories);
+  const resolvedBcvRate =
+    storeConfig?.bcv_usar_manual && typeof storeConfig?.bcv_tasa_manual === 'number' && storeConfig.bcv_tasa_manual > 0
+      ? storeConfig.bcv_tasa_manual
+      : bcvInfo.rate;
+  const resolvedLogo = resolveOfficialLogo(storeConfig?.logo_url);
+  const resolvedBentoCards =
+    storeConfig?.bento_cards && storeConfig.bento_cards.length > 0
+      ? storeConfig.bento_cards
+      : cmsSections.bentoCards;
 
   // Armamos la lista de 3 a 5 productos destacados/ofertas para el carrusel del Hero
   const heroCarouselCandidates = [
@@ -110,9 +123,11 @@ export default async function HomePage() {
       <HeroBanner
         initialBanner={heroBanner}
         initialQuickCategories={cmsSections.quickCategories}
-        bentoCards={cmsSections.bentoCards}
+        bentoCards={resolvedBentoCards}
         starProduct={starProduct}
         heroProducts={heroProducts}
+        bcvRate={resolvedBcvRate}
+        cmsLogo={resolvedLogo}
       />
 
       {/* 2. Selección del Catador · Por Unidad o Caja */}

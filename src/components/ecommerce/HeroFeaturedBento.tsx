@@ -71,6 +71,7 @@ export function HeroFeaturedBento({
             src={slideImg}
             alt={currentSlide.name}
             fill
+            quality={75}
             sizes="48px"
             className={cn('object-contain mix-blend-multiply', isNoImg && 'p-1.5 opacity-80')}
           />

@@ -49,7 +49,7 @@ export function HeaderMain() {
                 src={logoUrl}
                 alt={OFFICIAL_LOGO_ALT}
                 fill
-                priority
+                quality={75}
                 sizes="64px"
                 className="object-contain"
               />

@@ -1,12 +1,7 @@
-'use client';
-
-import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
 import { Banner, BentoCardNode, CategoryPillNode, Product } from '@/types';
-import { useBcvStore } from '@/store/useBcvStore';
-import { useStoreConfigStore } from '@/store/useStoreConfigStore';
 import { convertUsdToVes, DEFAULT_BCV_RATE, formatVes } from '@/lib/currency';
 import { buildHeroScrimGradient, resolveHeroDisplay } from '@/lib/hero-config';
 import { resolveOfficialLogo } from '@/constants/config';
@@ -19,6 +14,8 @@ interface HeroBannerProps {
   bentoCards: BentoCardNode[];
   starProduct?: Product;
   heroProducts?: Product[];
+  bcvRate?: number;
+  cmsLogo?: string;
 }
 
 export function HeroBanner({
@@ -27,28 +24,14 @@ export function HeroBanner({
   bentoCards,
   starProduct,
   heroProducts = [],
+  bcvRate = DEFAULT_BCV_RATE,
+  cmsLogo,
 }: HeroBannerProps) {
   const banner = initialBanner || null;
   const quickCategories = initialQuickCategories;
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
-
-  const bcvRate = useBcvStore((state) => state.rateInfo?.rate ?? DEFAULT_BCV_RATE);
-  const storeConfig = useStoreConfigStore((state) => state.config);
-  const cmsLogo = resolveOfficialLogo(storeConfig?.logo_url);
-
-  const slides = React.useMemo(() => {
-    if (heroProducts.length > 0) return heroProducts.slice(0, 5);
-    return starProduct ? [starProduct] : [];
-  }, [heroProducts, starProduct]);
-
-  useEffect(() => {
-    if (slides.length <= 1 || isPaused) return;
-    const timer = setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % slides.length);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, [slides.length, isPaused]);
+  const resolvedLogo = resolveOfficialLogo(cmsLogo);
+  const slides =
+    heroProducts.length > 0 ? heroProducts.slice(0, 5) : starProduct ? [starProduct] : [];
 
   const hero = resolveHeroDisplay(banner);
   const isHeroVisible = banner?.activo !== false;
@@ -67,7 +50,8 @@ export function HeroBanner({
               fill
               priority
               fetchPriority="high"
-              sizes="(max-width: 1280px) 100vw, 1248px"
+              quality={75}
+              sizes="(max-width: 768px) 100vw, 1200px"
               className="object-cover"
               style={{
                 objectPosition: hero.objectPosition,
@@ -136,16 +120,10 @@ export function HeroBanner({
         )}
 
         <HeroBentoCards
-          cards={storeConfig?.bento_cards && storeConfig.bento_cards.length > 0 ? storeConfig.bento_cards : bentoCards}
+          cards={bentoCards}
           slides={slides}
-          activeIndex={activeIndex}
-          onPrevSlide={() =>
-            setActiveIndex((prev) => (prev - 1 + slides.length) % slides.length)
-          }
-          onNextSlide={() => setActiveIndex((prev) => (prev + 1) % slides.length)}
-          bcvRate={bcvRate}
-          cmsLogo={cmsLogo}
-          onPauseChange={setIsPaused}
+          initialBcvRate={bcvRate}
+          initialCmsLogo={resolvedLogo}
           withHeroOverlap={isHeroVisible}
         />
       </div>

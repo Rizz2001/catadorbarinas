@@ -121,6 +121,7 @@ export function ProductCard({ product, className, isCompact = false }: ProductCa
           src={displaySrc}
           alt={product.name}
           fill
+          quality={75}
           sizes="(max-width: 640px) 46vw, (max-width: 1024px) 31vw, 20vw"
           className={cn(
             'object-contain transition-transform duration-200 ease-out p-2.5 sm:p-3.5 mix-blend-multiply contrast-[1.08] brightness-[1.05]',
