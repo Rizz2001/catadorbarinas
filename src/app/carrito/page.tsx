@@ -4,8 +4,9 @@ import { ShoppingBag, ChevronRight } from 'lucide-react';
 import { CartItemList, CartOrderSummary, CartCheckoutForm } from '@/components/cart';
 
 export const metadata: Metadata = {
-  title: 'Carrito de Compras | EL CATADOR. Barinas',
+  title: 'Carrito de Compras',
   description: 'Revisa tu pedido de licores, víveres y bodegón con precios bimonetarios oficiales en dólares y bolívares.',
+  robots: { index: false, follow: false },
 };
 
 export default function CarritoPage() {

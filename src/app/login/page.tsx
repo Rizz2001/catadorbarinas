@@ -12,8 +12,9 @@ import { OFFICIAL_LOGO_ALT, resolveOfficialLogo } from '@/constants/config';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Iniciar Sesión | EL CATADOR. Barinas',
+  title: 'Iniciar Sesión',
   description: 'Inicia sesión en tu cuenta de EL CATADOR. para acceder a tus pedidos y seguimiento en vivo.',
+  robots: { index: false, follow: false },
 };
 
 export default async function LoginPage({

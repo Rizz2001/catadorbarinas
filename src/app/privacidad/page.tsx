@@ -3,9 +3,10 @@ import Link from 'next/link';
 import { ShieldCheck, Lock, Cookie, MapPin, ArrowLeft } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Políticas de Privacidad y Uso de Cookies | Gran Catador Barinas',
+  title: 'Políticas de Privacidad y Uso de Cookies | Barinas',
   description:
-    'Políticas de tratamiento de datos personales, geolocalización de pedidos, uso de cookies y venta responsable (+18) de Distribuidora Bodegón del Catador C.A.',
+    'Políticas de tratamiento de datos personales, geolocalización de pedidos, cookies y venta responsable (+18) de EL CATADOR. en Barinas.',
+  alternates: { canonical: '/privacidad' },
 };
 
 export default function PrivacidadPage() {

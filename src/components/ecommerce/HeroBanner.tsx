@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
 import { Banner, BentoCardNode, CategoryPillNode, Product } from '@/types';
 import { useBcvStore } from '@/store/useBcvStore';
@@ -60,11 +61,16 @@ export function HeroBanner({
             className="relative overflow-hidden rounded-2xl sm:rounded-3xl px-4 py-6 sm:px-10 sm:pt-11 sm:pb-20 text-white shadow-sm"
             style={{ backgroundColor: hero.heroBgColor }}
           >
-            <div
-              className="absolute inset-0 bg-cover"
+            <Image
+              src={hero.bgImageUrl}
+              alt={`${hero.primaryTitle} ${hero.highlightedTitle}`.trim() || 'Bodegón EL CATADOR. en Barinas'}
+              fill
+              priority
+              fetchPriority="high"
+              sizes="(max-width: 1280px) 100vw, 1248px"
+              className="object-cover"
               style={{
-                backgroundImage: `url(${hero.bgImageUrl})`,
-                backgroundPosition: hero.objectPosition,
+                objectPosition: hero.objectPosition,
               }}
             />
             <div

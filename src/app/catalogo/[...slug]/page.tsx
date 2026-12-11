@@ -8,7 +8,8 @@ import {
 } from '@/services/foxdata.service';
 import { CatalogBrowser } from '@/components/catalog';
 import { formatCatalogLabel, resolveCatalogSubgroup } from '@/lib/catalogFilters';
-import { OFFICIAL_LOGO_VERSIONED, OFFICIAL_OG_IMAGE } from '@/constants/config';
+import { OFFICIAL_OG_IMAGE } from '@/constants/config';
+import { buildBreadcrumbJsonLd, truncateMeta } from '@/lib/seo';
 
 export const revalidate = 60;
 
@@ -34,25 +35,37 @@ export async function generateMetadata({ params }: CatalogGroupPageProps): Promi
   const groupName = formatCatalogLabel(rawGroup) || 'Catálogo';
   const subName = rawSub ? formatCatalogLabel(rawSub) : undefined;
 
-  const title = subName
-    ? `${subName} (${groupName}) | Catálogo Gran Catador Barinas`
-    : `${groupName} | Catálogo Gran Catador Barinas`;
+  const title = truncateMeta(
+    subName ? `${subName} en Barinas | ${groupName}` : `${groupName} en Barinas | Delivery GPS`,
+    60
+  );
 
-  const description = `Consulta precios bimonetarios oficiales ($ y Bs.) e inventario en tiempo real de ${subName || groupName} en Bodegón del Catador Barinas.`;
+  const description = truncateMeta(
+    `Compra ${subName || groupName} en Barinas por unidad o caja a tasa BCV. Stock en tiempo real y delivery rápido en Alto Barinas y toda la ciudad.`,
+    155
+  );
+
+  const canonicalPath = codSubgrupoParam
+    ? `/catalogo/${codGrupo}/${codSubgrupoParam}`
+    : `/catalogo/${codGrupo}`;
 
   return {
     title,
     description,
+    alternates: {
+      canonical: canonicalPath,
+    },
     openGraph: {
       title,
       description,
+      url: canonicalPath,
       images: [{ ...OFFICIAL_OG_IMAGE }],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
-      images: [OFFICIAL_LOGO_VERSIONED],
+      images: [OFFICIAL_OG_IMAGE.url],
     },
   };
 }
@@ -84,9 +97,21 @@ export default async function CatalogoGroupPage({
   const headingTitle = subLabel || groupLabel;
   const mobileBackHref = activeSub && activeGroup ? `/catalogo/${activeGroup.CodGrupo}` : '/catalogo';
   const mobileBackLabel = activeSub ? groupLabel : 'Catálogo';
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: 'Inicio', path: '/' },
+    { name: 'Catálogo', path: '/catalogo' },
+    { name: groupLabel, path: `/catalogo/${codGrupo}` },
+    ...(subLabel && codSubgrupoParam
+      ? [{ name: subLabel, path: `/catalogo/${codGrupo}/${codSubgrupoParam}` }]
+      : []),
+  ]);
 
   return (
     <main className="container mx-auto max-w-7xl px-3 sm:px-4 pt-3 pb-6 md:py-6 space-y-3 sm:space-y-4 overflow-x-clip">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
       <div className="space-y-1.5">
         <Link
           href={mobileBackHref}

@@ -60,6 +60,7 @@ export function AlliedBrandsSection({
                     src={brand.logo_url}
                     alt={brand.nombre}
                     fill
+                    loading="lazy"
                     sizes="44px"
                     className="object-contain bg-white p-1"
                   />

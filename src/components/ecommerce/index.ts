@@ -13,3 +13,5 @@ export * from './ProductDetailGallery';
 export * from './ProductDetailBuyBox';
 export * from './TrustValueBar';
 export * from './AlliedBrandsSection';
+export * from './FaqAccordion';
+export * from './HomeLocalSeoSection';

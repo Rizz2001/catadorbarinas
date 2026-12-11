@@ -13,7 +13,7 @@ export function resolveOfficialLogo(rawLogo?: string | null): string {
 }
 
 export const OFFICIAL_OG_IMAGE = {
-  url: OFFICIAL_LOGO_VERSIONED,
+  url: '/opengraph-image',
   width: 1200,
   height: 630,
   alt: OFFICIAL_LOGO_ALT,

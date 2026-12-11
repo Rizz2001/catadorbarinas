@@ -3,13 +3,27 @@ import Link from 'next/link';
 import { ChevronRight, LayoutGrid, Package, Tag } from 'lucide-react';
 import { getCatalogCategoriesServer, getStoreConfigServer } from '@/services/cms.server';
 import { CatalogVisualGrid } from '@/components/catalog';
+import { OFFICIAL_OG_IMAGE } from '@/constants/config';
+import { buildBreadcrumbJsonLd, truncateMeta } from '@/lib/seo';
 
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: 'Catálogo por Categorías | EL CATADOR. Barinas',
-  description:
-    'Explora licores, cervezas, vinos, refrescos, despensa y colecciones destacadas por unidad o por caja cerrada con precios en $ USD y Bs. BCV en Barinas.',
+  title: truncateMeta('Catálogo Bodegón en Barinas | Licores y Snacks', 60),
+  description: truncateMeta(
+    'Explora licores importados, cervezas, snacks americanos, refrescos y víveres por unidad o caja a tasa BCV con delivery en Barinas.',
+    155
+  ),
+  alternates: {
+    canonical: '/catalogo',
+  },
+  openGraph: {
+    title: 'Catálogo Bodegón en Barinas | EL CATADOR.',
+    description:
+      'Licores, cervezas, snacks y víveres por unidad o caja a tasa BCV con delivery GPS en Barinas.',
+    url: '/catalogo',
+    images: [{ ...OFFICIAL_OG_IMAGE }],
+  },
 };
 
 export default async function CatalogoVisualPage() {
@@ -22,9 +36,17 @@ export default async function CatalogoVisualPage() {
   const subtitle =
     storeConfig?.catalogo_subtitulo ||
     'Selecciona una categoría o colección destacada para ver inventario y precios oficiales en $ USD y Bs. BCV.';
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: 'Inicio', path: '/' },
+    { name: 'Catálogo', path: '/catalogo' },
+  ]);
 
   return (
     <main className="container mx-auto max-w-7xl px-3 sm:px-4 py-4 md:py-8 space-y-5 sm:space-y-6 overflow-x-clip">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
       <nav
         aria-label="Ruta de navegación"
         className="flex items-center gap-1.5 sm:gap-2 text-xs text-slate-500 overflow-x-auto whitespace-nowrap scrollbar-none"

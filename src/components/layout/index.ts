@@ -6,5 +6,5 @@ export * from './CartDrawer';
 export * from './BottomNav';
 export * from './Footer';
 export * from './CookieConsentBanner';
-
+export * from './WhatsAppFloatButton';
 export * from './SeasonalOverlay';

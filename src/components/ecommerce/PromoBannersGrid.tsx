@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { ChevronRight } from 'lucide-react';
 import { Banner } from '@/types';
 import { buildPromoScrimGradient, resolveBannerImageVisual } from '@/lib/hero-config';
@@ -88,14 +89,22 @@ export function PromoBannersGrid({ banners }: PromoBannersGridProps) {
         <Link
           key={card.id}
           href={card.ctaUrl}
-          className="w-[78vw] min-w-[255px] max-w-[310px] shrink-0 snap-start md:w-auto md:min-w-0 md:max-w-none group relative overflow-hidden rounded-2xl p-4 sm:p-6 border border-slate-100 shadow-sm flex flex-col justify-between min-h-[146px] sm:min-h-[208px] transition-colors duration-150 hover:border-catador-blue"
-          style={{
-            backgroundImage: `${buildPromoScrimGradient(card.overlayOpacity)}, url(${card.image})`,
-            backgroundSize: 'cover',
-            backgroundPosition: card.objectPosition,
-          }}
+          className="w-[78vw] min-w-[255px] max-w-[310px] shrink-0 snap-start md:w-auto md:min-w-0 md:max-w-none group relative overflow-hidden rounded-2xl p-4 sm:p-6 border border-slate-100 shadow-sm flex flex-col justify-between min-h-[146px] sm:min-h-[208px] transition-colors duration-150 hover:border-catador-blue bg-[#001754]"
         >
-          <div className="flex items-start justify-between gap-2">
+          <Image
+            src={card.image}
+            alt={card.title}
+            fill
+            loading="lazy"
+            sizes="(max-width: 768px) 78vw, 33vw"
+            className="object-cover"
+            style={{ objectPosition: card.objectPosition }}
+          />
+          <div
+            className="absolute inset-0"
+            style={{ background: buildPromoScrimGradient(card.overlayOpacity) }}
+          />
+          <div className="relative z-10 flex items-start justify-between gap-2">
             {card.badge && card.badge.trim() !== '' ? (
               <span className="inline-block rounded-full bg-catador-amber-soft border border-catador-amber-oak/70 px-2.5 py-0.5 text-xs font-extrabold text-[#8B3E03]">
                 {card.badge.replace(/^[★✨\s]+/, '')}
@@ -108,7 +117,7 @@ export function PromoBannersGrid({ banners }: PromoBannersGridProps) {
             </span>
           </div>
 
-          <div className="space-y-1 pt-3">
+          <div className="relative z-10 space-y-1 pt-3">
             <h2 className="text-base sm:text-xl font-black text-white leading-tight tracking-tight">
               {card.title}
             </h2>

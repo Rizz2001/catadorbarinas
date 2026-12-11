@@ -9,10 +9,22 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/admin/', '/api/', '/checkout', '/cuenta'],
+        disallow: [
+          '/admin/',
+          '/api/',
+          '/checkout',
+          '/carrito',
+          '/cuenta',
+          '/login',
+          '/registro',
+          '/recuperar-clave',
+          '/actualizar-clave',
+          '/confirmar-correo',
+          '/pedidos/',
+          '/buscar',
+        ],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,
   };
 }
-

@@ -7,6 +7,7 @@ import {
   Footer,
   CookieConsentBanner,
   SeasonalOverlay,
+  WhatsAppFloatButton,
 } from '@/components/layout';
 import { getStoreConfigServer } from '@/services/cms.server';
 import {
@@ -14,6 +15,12 @@ import {
   OFFICIAL_LOGO_VERSIONED,
   OFFICIAL_OG_IMAGE,
 } from '@/constants/config';
+import {
+  buildLocalBusinessJsonLd,
+  buildWebSiteJsonLd,
+  LOCAL_SEO_DEFAULTS,
+  truncateMeta,
+} from '@/lib/seo';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -26,17 +33,19 @@ export const viewport: Viewport = {
 export async function generateMetadata(): Promise<Metadata> {
   const storeConfig = await getStoreConfigServer();
   const storeName = storeConfig?.nombre_tienda || APP_CONFIG.name;
-  const ogDescription =
-    'Compra por unidad o caja cerrada con inventario en tiempo real y precios duales ($ USD y Bs. BCV). Delivery express en Barinas.';
+  const seoTitle = truncateMeta(`${storeName} | Bodegón y Licores en Barinas`, 60);
+  const seoDescription = truncateMeta(LOCAL_SEO_DEFAULTS.description, 155);
 
   return {
     metadataBase: new URL(APP_CONFIG.siteUrl),
     title: {
-      default: storeName,
-      template: `%s | ${storeName}`,
+      default: seoTitle,
+      template: `%s | ${storeName} Barinas`,
     },
-    description:
-      'Tienda online oficial de EL CATADOR. en Barinas. Compra licores, cervezas, refrescos, hielo y víveres por unidad o por caja con precios en $ USD y Bs. BCV. Cálculo automático de delivery por GPS en tiempo real.',
+    description: seoDescription,
+    alternates: {
+      canonical: '/',
+    },
     icons: {
       icon: [{ url: OFFICIAL_LOGO_VERSIONED, type: 'image/png' }],
       shortcut: [OFFICIAL_LOGO_VERSIONED],
@@ -48,18 +57,21 @@ export async function generateMetadata(): Promise<Metadata> {
       statusBarStyle: 'black-translucent',
     },
     keywords: [
+      'bodegón en Barinas',
+      'productos importados Barinas',
+      'licores a domicilio Barinas',
+      'delivery en Alto Barinas',
+      'comprar snacks americanos Barinas',
       'EL CATADOR.',
       'El Catador Barinas',
       'Gran Catador Barinas',
-      'Bodegón en Barinas',
-      'Licorería en Barinas',
-      'Comprar licores por caja Barinas',
-      'Delivery de licores y víveres Barinas',
-      'Precios BCV Barinas',
+      'licorería en Barinas',
+      'comprar licores por caja Barinas',
+      'precios BCV Barinas',
     ],
     openGraph: {
-      title: storeName,
-      description: ogDescription,
+      title: seoTitle,
+      description: LOCAL_SEO_DEFAULTS.ogDescription,
       url: APP_CONFIG.siteUrl,
       locale: 'es_VE',
       type: 'website',
@@ -68,18 +80,19 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     twitter: {
       card: 'summary_large_image',
-      title: storeName,
-      description: ogDescription,
-      images: [
-        {
-          url: OFFICIAL_LOGO_VERSIONED,
-          alt: APP_CONFIG.logoAlt,
-        },
-      ],
+      title: seoTitle,
+      description: LOCAL_SEO_DEFAULTS.ogDescription,
+      images: [OFFICIAL_OG_IMAGE.url],
     },
     robots: {
       index: true,
       follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        'max-image-preview': 'large',
+        'max-snippet': -1,
+      },
     },
   };
 }
@@ -90,34 +103,20 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const storeConfig = await getStoreConfigServer();
-  const storeJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': ['LiquorStore', 'GroceryStore'],
-    name: 'EL CATADOR.',
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: 'Av. San Silvestre Detras de la Ciudad Deportiva, C.C Ciudad Catador Local N1',
-      addressLocality: 'Barinas',
-      addressRegion: 'Barinas',
-      addressCountry: 'VE',
-    },
-    geo: {
-      '@type': 'GeoCoordinates',
-      latitude: 8.6226,
-      longitude: -70.2075,
-    },
-    openingHours: 'Mo-Su 08:00-20:40',
-    priceRange: '$$',
-    currenciesAccepted: 'USD, VES',
-    paymentAccepted: 'Pago Móvil, Zelle, Efectivo USD, Punto de Venta',
-  };
+  const storeName = storeConfig?.nombre_tienda || APP_CONFIG.name;
+  const localBusinessJsonLd = buildLocalBusinessJsonLd(storeConfig);
+  const webSiteJsonLd = buildWebSiteJsonLd(storeName);
 
   return (
-    <html lang="es" className="h-full antialiased scroll-smooth">
+    <html lang="es-VE" className="h-full antialiased scroll-smooth">
       <body className="min-h-full flex flex-col bg-[#F7F8FA] text-slate-900 overflow-x-clip">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(storeJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteJsonLd) }}
         />
         <Header />
         <SeasonalOverlay initialEffect={storeConfig?.efecto_temporada} />
@@ -125,6 +124,7 @@ export default async function RootLayout({
           {children}
         </div>
         <CartDrawer />
+        <WhatsAppFloatButton />
         <CookieConsentBanner />
         <BottomNav />
         <Footer />

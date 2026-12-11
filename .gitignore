@@ -13,6 +13,7 @@
 # testing & local audit scripts
 /coverage
 /scripts/
+/fotos_auditoria/
 
 # next.js
 /.next/

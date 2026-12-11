@@ -7,9 +7,13 @@ import { ProductDetailView } from '@/components/ecommerce';
 import { formatUsd } from '@/lib/currency';
 import {
   OFFICIAL_LOGO_PATH,
-  OFFICIAL_LOGO_VERSIONED,
   OFFICIAL_OG_IMAGE,
 } from '@/constants/config';
+import {
+  buildBreadcrumbJsonLd,
+  buildProductJsonLd,
+  truncateMeta,
+} from '@/lib/seo';
 
 export const revalidate = 60;
 
@@ -25,25 +29,36 @@ export async function generateMetadata({ params, searchParams }: ProductPageProp
 
   if (!product) {
     return {
-      title: 'Producto no encontrado | Gran Catador Barinas',
+      title: 'Producto no encontrado | EL CATADOR. Barinas',
+      robots: { index: false, follow: true },
     };
   }
 
   const priceFormatted = formatUsd(product.priceUsd);
-  const title = `${product.name} (${priceFormatted}) | Gran Catador Barinas`;
-  const description = `${product.description} Compra por unidad o caja en Gran Catador Barinas por ${priceFormatted} ($ USD y Bs. BCV). Delivery express y Pick-Up.`;
+  const title = truncateMeta(`${product.name} (${priceFormatted}) | Barinas`, 60);
+  const description = truncateMeta(
+    `Compra ${product.name} en Barinas por ${priceFormatted} ($ USD y Bs. BCV) por unidad o caja en EL CATADOR. Delivery GPS o retiro en tienda.`,
+    155
+  );
+  const canonicalUrl = `/producto/${encodeURIComponent(product.id)}${
+    product.codGrupo ? `?grupo=${encodeURIComponent(product.codGrupo)}` : ''
+  }`;
   const hasRealImages =
     product.images.length > 0 &&
     !product.images.every((img) => img === OFFICIAL_LOGO_PATH || img.includes('logo'));
   const ogImages = hasRealImages ? product.images : [{ ...OFFICIAL_OG_IMAGE }];
-  const twitterImages = hasRealImages ? product.images : [OFFICIAL_LOGO_VERSIONED];
+  const twitterImages = hasRealImages ? product.images : [OFFICIAL_OG_IMAGE.url];
 
   return {
     title,
     description,
+    alternates: {
+      canonical: canonicalUrl,
+    },
     openGraph: {
       title,
       description,
+      url: canonicalUrl,
       images: ogImages,
       type: 'website',
     },
@@ -74,37 +89,30 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
     .filter((p) => p.id !== product.id && p.inStock)
     .slice(0, 5);
 
-  const productJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: product.name,
-    sku: product.sku,
-    description: product.description,
-    image: product.images,
-    brand: {
-      '@type': 'Brand',
-      name: product.brand,
+  const productJsonLd = buildProductJsonLd(product);
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: 'Inicio', path: '/' },
+    {
+      name: product.category,
+      path: product.codGrupo ? `/catalogo/${product.codGrupo}` : '/catalogo',
     },
-    offers: {
-      '@type': 'Offer',
-      priceCurrency: 'USD',
-      price: product.priceUsd.toFixed(2),
-      availability: product.inStock
-        ? 'https://schema.org/InStock'
-        : 'https://schema.org/OutOfStock',
-      itemCondition: 'https://schema.org/NewCondition',
-      seller: {
-        '@type': 'Organization',
-        name: 'Distribuidora Bodegón del Catador C.A.',
-      },
+    {
+      name: product.name,
+      path: `/producto/${encodeURIComponent(product.id)}${
+        product.codGrupo ? `?grupo=${encodeURIComponent(product.codGrupo)}` : ''
+      }`,
     },
-  };
+  ]);
 
   return (
     <main className="container mx-auto max-w-7xl px-3 sm:px-4 py-4 md:py-8 space-y-4 sm:space-y-6 overflow-x-clip">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
 
       {/* Breadcrumb de Navegación */}

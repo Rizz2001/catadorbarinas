@@ -4,9 +4,10 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { MapPin, Phone, Clock } from 'lucide-react';
+import { MapPin, Phone, Clock, ExternalLink, MessageCircle } from 'lucide-react';
 import { APP_CONFIG, OFFICIAL_LOGO_ALT, resolveOfficialLogo } from '@/constants/config';
 import { STORE_HOURS_DISPLAY } from '@/lib/schedule';
+import { buildGoogleMapsUrl, buildWhatsAppUrl, LOCAL_SEO_DEFAULTS } from '@/lib/seo';
 import { useStoreConfigStore } from '@/store/useStoreConfigStore';
 
 const PAYMENT_PILLS = ['Pago Móvil', 'Transferencia', 'Zelle', 'Efectivo USD'];
@@ -33,6 +34,10 @@ export function Footer() {
   const logoUrl = resolveOfficialLogo(storeConfig?.logo_url);
   const footerLogoHeight = Math.min(Math.max(storeConfig?.logo_alto_px || 46, 40), 52);
   const footerLogoWidth = Math.round(footerLogoHeight * 1.35);
+  const displayPhone = storeConfig?.telefono_atencion || APP_CONFIG.phone;
+  const telHref = `tel:${displayPhone.replace(/[^\d+]/g, '')}`;
+  const mapsUrl = buildGoogleMapsUrl(storeConfig?.tienda_lat, storeConfig?.tienda_lng);
+  const whatsappUrl = buildWhatsAppUrl(displayPhone, LOCAL_SEO_DEFAULTS.whatsappInquiry);
 
   return (
     <footer className="bg-catador-blue-dark text-slate-200 mt-10 sm:mt-14 pb-28 md:pb-0 border-t border-white/10">
@@ -68,16 +73,39 @@ export function Footer() {
             </p>
           </div>
 
-          <div className="rounded-2xl bg-white/5 border border-white/10 p-3.5 sm:p-4 space-y-2 sm:space-y-2.5 text-[13px] sm:text-sm text-slate-200">
+          <div className="rounded-2xl bg-white/5 border border-white/10 p-3.5 sm:p-4 space-y-2.5 text-[13px] sm:text-sm text-slate-200">
             <div className="flex items-start gap-2.5">
               <MapPin className="h-4 w-4 text-catador-amber-oak shrink-0 mt-0.5" strokeWidth={1.5}/>
-              <span>{storeConfig?.direccion_fisica || APP_CONFIG.address}</span>
+              <div className="space-y-1 min-w-0">
+                <span className="block">{storeConfig?.direccion_fisica || APP_CONFIG.address}</span>
+                <a
+                  href={mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-extrabold text-catador-amber-oak hover:text-amber-300 transition-colors"
+                >
+                  <span>Ver sede en Google Maps</span>
+                  <ExternalLink className="h-3 w-3 shrink-0" strokeWidth={1.75} />
+                </a>
+              </div>
             </div>
-            <div className="flex items-center gap-2.5 tabular-nums">
-              <Phone className="h-4 w-4 text-catador-amber-oak shrink-0" strokeWidth={1.5}/>
-              <span className="font-semibold text-white">
-                {storeConfig?.telefono_atencion || APP_CONFIG.phone}
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2 tabular-nums">
+              <a
+                href={telHref}
+                className="inline-flex items-center gap-2 font-semibold text-white hover:text-catador-amber-oak transition-colors"
+              >
+                <Phone className="h-4 w-4 text-catador-amber-oak shrink-0" strokeWidth={1.5}/>
+                <span>{displayPhone}</span>
+              </a>
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-300 hover:text-emerald-200 transition-colors"
+              >
+                <MessageCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                <span>WhatsApp</span>
+              </a>
             </div>
             <div className="flex items-center gap-2.5 pt-2 border-t border-white/10 text-slate-300">
               <Clock className="h-4 w-4 text-catador-amber-oak shrink-0" strokeWidth={1.5}/>

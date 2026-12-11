@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import {
   HeroBanner,
   TrustValueBar,
@@ -6,6 +7,7 @@ import {
   WeeklyTrendsBento,
   LiveCatalogSection,
   AlliedBrandsSection,
+  HomeLocalSeoSection,
 } from '@/components/ecommerce';
 import { deriveStarProduct } from '@/services/productService';
 import {
@@ -19,9 +21,24 @@ import {
   getQuickCategoriesServer,
   getStoreConfigServer,
   getAlliedBrandsServer,
+  getFaqItemsServer,
 } from '@/services/cms.server';
+import {
+  buildCatalogItemListJsonLd,
+  buildFaqJsonLd,
+  LOCAL_SEO_DEFAULTS,
+  truncateMeta,
+} from '@/lib/seo';
 
 export const revalidate = 60;
+
+export const metadata: Metadata = {
+  title: truncateMeta(LOCAL_SEO_DEFAULTS.title, 60),
+  description: truncateMeta(LOCAL_SEO_DEFAULTS.description, 155),
+  alternates: {
+    canonical: '/',
+  },
+};
 
 export default async function HomePage() {
   const [
@@ -32,6 +49,7 @@ export default async function HomePage() {
     quickCategories,
     storeConfig,
     alliedBrands,
+    faqs,
   ] = await Promise.all([
     fetchHomeCuratedSections(),
     fetchGruposInv(),
@@ -40,6 +58,7 @@ export default async function HomePage() {
     getQuickCategoriesServer(),
     getStoreConfigServer(),
     getAlliedBrandsServer(),
+    getFaqItemsServer(true),
   ]);
 
   const banners = allBanners.filter((b) => b.activo !== false);
@@ -71,8 +90,22 @@ export default async function HomePage() {
     })
     .slice(0, 5);
 
+  const faqJsonLd = buildFaqJsonLd(faqs);
+  const itemListJsonLd = buildCatalogItemListJsonLd(
+    featuredDeals.length > 0 ? featuredDeals : leanInitialProducts
+  );
+
   return (
     <main className="container mx-auto max-w-7xl px-3 sm:px-4 py-3 sm:py-7 space-y-6 sm:space-y-9 overflow-x-clip">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }}
+      />
+
       {/* 1. Hero Banner Principal + 4 Bento Cards + Píldoras de Categorías Rápidas */}
       <HeroBanner
         initialBanner={heroBanner}
@@ -116,6 +149,9 @@ export default async function HomePage() {
         customTitle={storeConfig?.catalogo_titulo}
         customSubtitle={storeConfig?.catalogo_subtitulo}
       />
+
+      {/* 8. Cobertura Local Barinas + Preguntas Frecuentes (FAQPage SEO) */}
+      <HomeLocalSeoSection faqs={faqs} storeConfig={storeConfig} />
     </main>
   );
 }

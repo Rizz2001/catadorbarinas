@@ -1,6 +1,7 @@
 import { getSupabaseAdmin } from '@/lib/supabase/server';
 import { MOCK_HOME_CMS_RESPONSE } from '@/constants/home-cms.mock';
-import { Banner, StoreConfig, QuickCategory, AlliedBrand } from '@/types';
+import { Banner, StoreConfig, QuickCategory, AlliedBrand, FaqItem } from '@/types';
+import { LOCAL_FAQ_FALLBACKS } from '@/lib/seo';
 
 interface ServerCacheItem<T> {
   data: T;
@@ -12,6 +13,7 @@ let cachedQuickCats: ServerCacheItem<QuickCategory[]> | null = null;
 let cachedCatalogCats: ServerCacheItem<QuickCategory[]> | null = null;
 let cachedConfig: ServerCacheItem<StoreConfig | null> | null = null;
 let cachedAlliedBrands: ServerCacheItem<AlliedBrand[]> | null = null;
+let cachedFaqs: ServerCacheItem<FaqItem[]> | null = null;
 
 export function invalidateServerCmsCache() {
   cachedBanners = null;
@@ -19,6 +21,7 @@ export function invalidateServerCmsCache() {
   cachedCatalogCats = null;
   cachedConfig = null;
   cachedAlliedBrands = null;
+  cachedFaqs = null;
 }
 
 /**
@@ -174,6 +177,42 @@ export async function getAlliedBrandsServer(): Promise<AlliedBrand[]> {
     return brands;
   } catch {
     return [];
+  }
+}
+
+/**
+ * Obtiene preguntas frecuentes activas en Servidor con fallback local para SEO/SSR (Cache 60s)
+ */
+export async function getFaqItemsServer(onlyActive = true): Promise<FaqItem[]> {
+  const now = Date.now();
+  if (onlyActive && cachedFaqs && cachedFaqs.expiresAt > now) {
+    return cachedFaqs.data;
+  }
+
+  try {
+    const supabase = getSupabaseAdmin();
+    let query = supabase
+      .from('preguntas_frecuentes')
+      .select('*')
+      .order('orden', { ascending: true });
+
+    if (onlyActive) {
+      query = query.eq('activo', true);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      return LOCAL_FAQ_FALLBACKS;
+    }
+
+    const list = (data || []) as FaqItem[];
+    const result = list.length > 0 ? list : LOCAL_FAQ_FALLBACKS;
+    if (onlyActive) {
+      cachedFaqs = { data: result, expiresAt: now + 60000 };
+    }
+    return result;
+  } catch {
+    return LOCAL_FAQ_FALLBACKS;
   }
 }
 

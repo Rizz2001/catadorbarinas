@@ -3,9 +3,10 @@ import Link from 'next/link';
 import { FileCheck, Package, Truck, DollarSign, ArrowLeft } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Términos y Condiciones de Servicio | Gran Catador Barinas',
+  title: 'Términos y Condiciones de Servicio | Barinas',
   description:
-    'Condiciones comerciales de venta por unidad y por caja, validación de inventario, pagos a tasa oficial BCV y políticas de despacho en Barinas.',
+    'Condiciones comerciales de venta por unidad y por caja, validación de inventario, pagos a tasa oficial BCV y despacho en Barinas.',
+  alternates: { canonical: '/terminos' },
 };
 
 export default function TerminosPage() {
