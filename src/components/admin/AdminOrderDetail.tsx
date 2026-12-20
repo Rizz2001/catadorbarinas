@@ -153,7 +153,7 @@ export function AdminOrderDetail({
               <div key={it.id} className="p-3 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="relative h-11 w-11 rounded-lg bg-slate-50 border shrink-0 overflow-hidden">
-                    <Image src={it.imagen_url || IMAGE_FALLBACKS.product} alt="" fill sizes="44px" className="object-contain p-0.5" />
+                    <Image src={it.imagen_url || IMAGE_FALLBACKS.product} alt="" fill unoptimized={Boolean(it.imagen_url?.includes('supabase.co'))} sizes="44px" className="object-contain p-0.5" />
                   </div>
                   <div className="min-w-0">
                     <p className="font-extrabold text-slate-900 truncate text-xs sm:text-sm">{it.nombre_articulo}</p>

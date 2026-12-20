@@ -35,11 +35,16 @@ export function ProductCard({ product, className, isCompact = false }: ProductCa
   const rawImage = product.images?.[0];
   const isNoImage =
     !rawImage || rawImage === IMAGE_FALLBACKS.product || rawImage.includes('logo');
-  const [hasError, setHasError] = useState<boolean>(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [isAdded, setIsAdded] = useState<boolean>(false);
   const [mode, setMode] = useState<PurchaseMode>(() => getDefaultPurchaseMode(product));
 
-  const displaySrc = isNoImage || hasError ? cmsLogo : rawImage;
+  const hasError = Boolean(rawImage && failedSrc === rawImage);
+  const displaySrc = hasError
+    ? IMAGE_FALLBACKS.product
+    : isNoImage
+    ? cmsLogo
+    : rawImage;
 
   const isHydrated = useIsHydrated();
   const rawCartItems = useCartStore((state) => state.items);
@@ -113,7 +118,7 @@ export function ProductCard({ product, className, isCompact = false }: ProductCa
       <Link
         href={productHref}
         className={cn(
-          'relative w-full overflow-hidden rounded-xl bg-white flex items-center justify-center p-2.5 sm:p-5 mb-2 block',
+          'relative w-full overflow-hidden rounded-xl bg-white flex items-center justify-center p-2.5 sm:p-5 mb-2',
           isCompact ? 'h-32 sm:h-40' : 'h-36 sm:h-48'
         )}
       >
@@ -121,13 +126,14 @@ export function ProductCard({ product, className, isCompact = false }: ProductCa
           src={displaySrc}
           alt={product.name}
           fill
+          unoptimized={hasError || displaySrc.includes('supabase.co')}
           quality={75}
           sizes="(max-width: 640px) 46vw, (max-width: 1024px) 31vw, 20vw"
           className={cn(
             'object-contain transition-transform duration-200 ease-out p-2.5 sm:p-3.5 mix-blend-multiply contrast-[1.08] brightness-[1.05]',
             isNoImage || hasError ? 'p-6 sm:p-8 opacity-80' : 'group-hover:scale-105'
           )}
-          onError={() => setHasError(true)}
+          onError={() => setFailedSrc(rawImage ?? null)}
           loading="lazy"
         />
 

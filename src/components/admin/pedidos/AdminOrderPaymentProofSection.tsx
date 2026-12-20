@@ -21,8 +21,12 @@ export function AdminOrderPaymentProofSection({
 }: AdminOrderPaymentProofSectionProps) {
   const [copiedRef, setCopiedRef] = useState(false);
   const [showProofModal, setShowProofModal] = useState(false);
+  const [failedProofUrl, setFailedProofUrl] = useState<string | null>(null);
 
   if (!order.pago) return null;
+
+  const proofUrl = order.pago.comprobante_url;
+  const proofLoadError = Boolean(proofUrl && failedProofUrl === proofUrl);
 
   const copyRef = (refText: string) => {
     navigator.clipboard.writeText(refText);
@@ -89,23 +93,45 @@ export function AdminOrderPaymentProofSection({
             <span className="text-[11px] font-bold text-slate-500 block">
               Comprobante Adjunto por el Cliente:
             </span>
-            <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-white border border-slate-200">
-              <Image
-                src={order.pago.comprobante_url}
-                alt="Comprobante de pago"
-                fill
-                sizes="(max-width: 768px) 90vw, 480px"
-                className="object-contain cursor-pointer"
-                onClick={() => setShowProofModal(true)}
-              />
-              <button
-                type="button"
-                onClick={() => setShowProofModal(true)}
-                className="absolute bottom-2 right-2 bg-slate-900/90 text-white min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-md"
-              >
-                <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
-                <span>Ampliar Comprobante</span>
-              </button>
+            <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-white border border-slate-200 flex items-center justify-center">
+              {proofLoadError ? (
+                <div className="p-4 text-center space-y-2">
+                  <p className="text-xs font-semibold text-slate-600">
+                    No se pudo previsualizar la imagen del comprobante.
+                  </p>
+                  <a
+                    href={order.pago.comprobante_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 text-white px-3 py-2 text-xs font-bold hover:bg-slate-800 transition-colors"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <span>Abrir comprobante en nueva pestaña</span>
+                  </a>
+                </div>
+              ) : (
+                <>
+                  <Image
+                    key={order.pago.comprobante_url}
+                    src={order.pago.comprobante_url}
+                    alt="Comprobante de pago"
+                    fill
+                    unoptimized
+                    sizes="(max-width: 768px) 90vw, 480px"
+                    className="object-contain cursor-pointer"
+                    onClick={() => setShowProofModal(true)}
+                    onError={() => setFailedProofUrl(proofUrl ?? null)}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowProofModal(true)}
+                    className="absolute bottom-2 right-2 bg-slate-900/90 text-white min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-md"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <span>Ampliar Comprobante</span>
+                  </button>
+                </>
+              )}
             </div>
           </div>
         )}
@@ -135,6 +161,8 @@ export function AdminOrderPaymentProofSection({
                     src={order.pago.comprobante_url}
                     alt="Comprobante de pago ampliado"
                     fill
+                    unoptimized
+                    sizes="(max-width: 768px) 95vw, 720px"
                     className="object-contain p-2"
                   />
                 </div>
