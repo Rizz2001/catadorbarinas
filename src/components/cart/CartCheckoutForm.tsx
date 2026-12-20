@@ -1,34 +1,49 @@
 'use client';
 
-import Link from 'next/link';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
 import { useCartStore } from '@/store/useCartStore';
 import { useCartTotals } from '@/hooks/useCartTotals';
 import { useStoreSchedule } from '@/hooks/useStoreSchedule';
+import { useAuthSession } from '@/hooks/useAuthSession';
 import { StoreClosedBanner } from '@/components/checkout/StoreClosedBanner';
+import { CheckoutAuthBottomSheet } from '@/components/checkout/CheckoutAuthBottomSheet';
 import { formatUsd, formatVes } from '@/lib/currency';
 
 /**
- * Acción directa hacia Checkout con aviso preventivo si está fuera del horario operativo (8:00 AM - 8:40 PM).
+ * Acción directa hacia Checkout con Auth Bottom Sheet para invitados y aviso de horario operativo (8:00 AM - 8:40 PM).
  */
 export function CartCheckoutForm() {
+  const router = useRouter();
   const items = useCartStore((state) => state.items);
   const totals = useCartTotals();
   const schedule = useStoreSchedule();
+  const { isAuthenticated } = useAuthSession();
+  const [showAuthSheet, setShowAuthSheet] = useState(false);
 
   if (items.length === 0) return null;
+
+  const handleCheckoutClick = () => {
+    if (isAuthenticated === false) {
+      setShowAuthSheet(true);
+      return;
+    }
+    router.push('/checkout');
+  };
 
   return (
     <>
       <div className="hidden lg:block rounded-2xl border border-gray-100 bg-white shadow-sm p-5 space-y-3">
         <StoreClosedBanner schedule={schedule} compact />
-        <Link
-          href="/checkout"
-          className="w-full min-h-[48px] px-5 rounded-full bg-catador-navy hover:bg-catador-blue text-white font-extrabold text-sm flex items-center justify-center gap-2 transition-colors active:scale-[0.99]"
+        <button
+          type="button"
+          onClick={handleCheckoutClick}
+          className="w-full min-h-[48px] px-5 rounded-full bg-catador-navy hover:bg-catador-blue text-white font-extrabold text-sm flex items-center justify-center gap-2 transition-colors active:scale-[0.99] cursor-pointer"
         >
           <span>Ir a pagar</span>
           <ArrowRight className="h-4 w-4" strokeWidth={2} />
-        </Link>
+        </button>
         <p className="text-xs text-slate-500 text-center">
           En el siguiente paso compartirás tu ubicación GPS o retiro en tienda.
         </p>
@@ -47,15 +62,24 @@ export function CartCheckoutForm() {
             </p>
           </div>
 
-          <Link
-            href="/checkout"
-            className="shrink-0 min-h-[44px] px-6 rounded-full bg-catador-navy hover:bg-catador-blue text-white font-extrabold text-sm inline-flex items-center justify-center gap-2 transition-colors active:scale-[0.98]"
+          <button
+            type="button"
+            onClick={handleCheckoutClick}
+            className="shrink-0 min-h-[44px] px-6 rounded-full bg-catador-navy hover:bg-catador-blue text-white font-extrabold text-sm inline-flex items-center justify-center gap-2 transition-colors active:scale-[0.98] cursor-pointer"
           >
             <span>Ir a pagar</span>
             <ArrowRight className="h-4 w-4" strokeWidth={2} />
-          </Link>
+          </button>
         </div>
       </div>
+
+      <CheckoutAuthBottomSheet
+        isOpen={showAuthSheet}
+        onClose={() => setShowAuthSheet(false)}
+        itemCount={totals.itemCount}
+        subtotalUsd={totals.subtotalUsd}
+        subtotalVes={totals.subtotalVes}
+      />
     </>
   );
 }

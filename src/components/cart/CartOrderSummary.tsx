@@ -24,8 +24,6 @@ export function CartOrderSummary() {
       <CartPriceSummaryRows
         subtotalUsd={totals.subtotalUsd}
         subtotalVes={totals.subtotalVes}
-        discountUsd={totals.discountUsd}
-        discountVes={totals.discountVes}
         bcvRate={bcvRate}
         totalUsd={totals.subtotalUsd}
         totalVes={totals.subtotalVes}

@@ -27,11 +27,11 @@ export const useBcvStore = create<BcvStoreState>()(
         const { rateInfo, isLoading } = get();
         if (isLoading) return;
 
-        // Si ya se consultó en los últimos 30 minutos y la tasa no es la fallback inicial, evitar request redundante
+        // Si ya se consultó en los últimos 3 minutos y no es forzado, evitar request redundante
         const lastUpdatedMs = new Date(rateInfo.lastUpdated).getTime();
         const nowMs = Date.now();
-        const thirtyMinutes = 30 * 60 * 1000;
-        const isFresh = Number.isFinite(lastUpdatedMs) && nowMs - lastUpdatedMs < thirtyMinutes;
+        const threeMinutes = 3 * 60 * 1000;
+        const isFresh = Number.isFinite(lastUpdatedMs) && nowMs - lastUpdatedMs < threeMinutes;
 
         if (!force && isFresh && rateInfo.rate > 0 && rateInfo.rate !== DEFAULT_BCV_RATE) {
           return;

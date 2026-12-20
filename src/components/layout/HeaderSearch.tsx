@@ -9,14 +9,14 @@ import { useStoreConfigStore } from '@/store/useStoreConfigStore';
 import { useCartStore } from '@/store/useCartStore';
 import { notifySearchRecorded } from '@/hooks/useRecentSearches';
 import { useSearchUserIdentity } from '@/hooks/useSearchUserIdentity';
-import { IMAGE_FALLBACKS } from '@/constants/config';
+import { resolveOfficialLogo } from '@/constants/config';
 import { HeaderSearchDropdown } from './HeaderSearchDropdown';
 
 export function HeaderSearch() {
   const router = useRouter();
   const bcvRate = useBcvStore((state) => state.rateInfo.rate);
   const storeConfig = useStoreConfigStore((state) => state.config);
-  const cmsLogo = storeConfig?.logo_url || IMAGE_FALLBACKS.product;
+  const cmsLogo = resolveOfficialLogo(storeConfig?.logo_url);
   const addItem = useCartStore((state) => state.addItem);
   const userInfo = useSearchUserIdentity();
 

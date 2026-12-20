@@ -29,7 +29,7 @@ export function CookieConsentBanner() {
   };
 
   return (
-    <div className="fixed bottom-20 md:bottom-5 left-2.5 right-2.5 md:left-auto md:right-6 md:max-w-md z-40 animate-in fade-in slide-in-from-bottom-4 duration-300">
+    <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-5 left-2.5 right-2.5 md:left-6 md:right-auto md:max-w-md z-50 animate-in fade-in slide-in-from-bottom-4 duration-300">
       <div className="rounded-2xl bg-[#081229]/95 backdrop-blur-md border border-white/15 p-3.5 sm:p-4 text-white shadow-xl space-y-2.5">
         <div className="flex items-start gap-2.5">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#D99B38]/20 text-[#EB9C53] border border-[#EB9C53]/40">

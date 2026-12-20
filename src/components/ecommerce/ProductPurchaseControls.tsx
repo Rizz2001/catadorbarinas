@@ -16,8 +16,6 @@ interface ProductPurchaseControlsProps {
   hasDiscount: boolean;
   inCartQty: number;
   canAddMore: boolean;
-  isAdded: boolean;
-  onQuickAdd: (e: React.MouseEvent) => void;
   onUpdateQuantity: (qty: number) => void;
 }
 
@@ -32,7 +30,6 @@ export function ProductPurchaseControls({
   hasDiscount,
   inCartQty,
   canAddMore,
-  onQuickAdd,
   onUpdateQuantity,
 }: ProductPurchaseControlsProps) {
   const { intPart, decPart } = splitUsdParts(prices.usdFormatted);
@@ -92,8 +89,8 @@ export function ProductPurchaseControls({
 
       <div
         className={cn(
-          'mt-auto pt-2 border-t border-slate-100 flex items-end justify-between gap-2 min-w-0',
-          isCompact && 'flex-col items-stretch sm:flex-row sm:items-end'
+          'mt-auto pt-2 border-t border-slate-100 flex items-end justify-between gap-2 min-w-0 min-h-[46px]',
+          isCompact && inCartQty > 0 && 'flex-col items-stretch sm:flex-row sm:items-end'
         )}
       >
         <div className="flex flex-col items-start min-w-0 tabular-nums">
@@ -113,57 +110,49 @@ export function ProductPurchaseControls({
           </span>
         </div>
 
-        {/* Cápsula Sólida Navy '- 1 +' estilo Opción C */}
-        <div
-          className={cn(
-            'inline-flex items-center justify-between rounded-full bg-[#0F172A] text-white px-1 py-0.5 shrink-0 tabular-nums shadow-2xs',
-            isCompact ? 'w-full sm:w-auto' : 'w-auto'
-          )}
-        >
-          <button
-            type="button"
-            disabled={inCartQty <= 0}
-            onClick={(e) => {
-              e.preventDefault();
-              if (inCartQty > 0) onUpdateQuantity(inCartQty - 1);
-            }}
+        {/* Cápsula Sólida Navy '- N +' mostrada únicamente cuando el artículo está en el carrito */}
+        {inCartQty > 0 && (
+          <div
             className={cn(
-              'flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-full transition-all active:scale-95',
-              inCartQty > 0
-                ? 'text-white hover:bg-white/15 cursor-pointer'
-                : 'text-white/40 cursor-not-allowed'
+              'inline-flex items-center justify-between rounded-full bg-[#0F172A] text-white px-1 py-0.5 shrink-0 tabular-nums shadow-2xs',
+              isCompact ? 'w-full sm:w-auto' : 'w-auto'
             )}
-            aria-label="Disminuir cantidad"
           >
-            <Minus className="h-3.5 w-3.5" strokeWidth={2}/>
-          </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                onUpdateQuantity(inCartQty - 1);
+              }}
+              className="flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-full transition-all active:scale-95 text-white hover:bg-white/15 cursor-pointer"
+              aria-label="Disminuir cantidad"
+            >
+              <Minus className="h-3.5 w-3.5" strokeWidth={2}/>
+            </button>
 
-          <span className="px-1.5 sm:px-2 text-xs sm:text-[13px] font-black min-w-[20px] text-center select-none">
-            {inCartQty > 0 ? inCartQty : 1}
-          </span>
+            <span className="px-1.5 sm:px-2 text-xs sm:text-[13px] font-black min-w-[20px] text-center select-none">
+              {inCartQty}
+            </span>
 
-          <button
-            type="button"
-            disabled={!canAddMore}
-            onClick={(e) => {
-              if (inCartQty > 0) {
+            <button
+              type="button"
+              disabled={!canAddMore}
+              onClick={(e) => {
                 e.preventDefault();
                 onUpdateQuantity(inCartQty + 1);
-              } else {
-                onQuickAdd(e);
-              }
-            }}
-            className={cn(
-              'flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-full transition-all active:scale-95',
-              canAddMore
-                ? 'text-white hover:bg-white/15 cursor-pointer'
-                : 'text-white/40 cursor-not-allowed'
-            )}
-            aria-label="Aumentar cantidad"
-          >
-            <Plus className="h-3.5 w-3.5" strokeWidth={2}/>
-          </button>
-        </div>
+              }}
+              className={cn(
+                'flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-full transition-all active:scale-95',
+                canAddMore
+                  ? 'text-white hover:bg-white/15 cursor-pointer'
+                  : 'text-white/40 cursor-not-allowed'
+              )}
+              aria-label="Aumentar cantidad"
+            >
+              <Plus className="h-3.5 w-3.5" strokeWidth={2}/>
+            </button>
+          </div>
+        )}
       </div>
     </>
   );

@@ -5,6 +5,10 @@
 @custom-variant xs (@media (min-width: 480px));
 
 @theme {
+  /* Tipografía oficial (Geist Sans + Playfair Display) */
+  --font-sans: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: var(--font-serif-display), Georgia, serif;
+
   /* Paleta Opción C (Bodegón Moderno Navy & Oro) + Acentos del Logotipo EL CATADOR. */
   --color-catador-blue: #0F172A;
   --color-catador-blue-vivid: #0016C2;
@@ -14,6 +18,7 @@
 
   /* Ámbar Roble del Barril y Oro Cava */
   --color-catador-amber: #E07A1F;
+  --color-catador-amber-gold: #D99B38;
   --color-catador-amber-oak: #EB9C53;
   --color-catador-amber-dark: #B6683E;
   --color-catador-amber-soft: #FEF3C7;

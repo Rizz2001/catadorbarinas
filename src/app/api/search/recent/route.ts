@@ -1,21 +1,32 @@
 import { NextResponse } from 'next/server';
-import { getSupabaseAdmin } from '@/lib/supabase/server';
+import { createClientForServer, getSupabaseAdmin } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Devuelve las búsquedas recientes reales de los usuarios registradas en `historial_busquedas`
+ * Devuelve las búsquedas recientes del usuario autenticado registradas en `historial_busquedas`
  * que hayan arrojado resultados válidos (`resultados_count > 0`), deduplicadas.
+ * Para visitantes no autenticados devuelve lista vacía (se usa su almacenamiento local).
  */
 export async function GET() {
   try {
-    const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase
+    const supabaseServer = await createClientForServer();
+    const {
+      data: { user },
+    } = await supabaseServer.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ terms: [] });
+    }
+
+    const supabaseAdmin = getSupabaseAdmin();
+    const { data, error } = await supabaseAdmin
       .from('historial_busquedas')
       .select('termino, termino_normalizado, resultados_count, created_at')
+      .eq('usuario_id', user.id)
       .gt('resultados_count', 0)
       .order('created_at', { ascending: false })
-      .limit(50);
+      .limit(30);
 
     if (error || !data) {
       return NextResponse.json({ terms: [] });

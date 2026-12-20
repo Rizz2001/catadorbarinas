@@ -7,6 +7,7 @@ import {
   createOrder,
   getAllOrders,
   getOrdersByUserId,
+  getReceivedOrdersCount,
   OrderError,
   type CreateOrderItemInput,
   type CreateOrderPayload,
@@ -150,11 +151,17 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const auth = await requireAuthenticatedUser();
   if (!auth.ok) return auth.response;
 
   try {
+    const summary = request.nextUrl.searchParams.get('summary');
+    if (summary === 'counts' && auth.context.rol === 'admin') {
+      const receivedCount = await getReceivedOrdersCount();
+      return NextResponse.json({ receivedCount });
+    }
+
     const orders =
       auth.context.rol === 'admin'
         ? await getAllOrders()

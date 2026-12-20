@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect } from 'react';
-import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { MapPin, Phone, Clock, ExternalLink, MessageCircle } from 'lucide-react';
@@ -9,6 +8,7 @@ import { APP_CONFIG, OFFICIAL_LOGO_ALT, resolveOfficialLogo } from '@/constants/
 import { STORE_HOURS_DISPLAY } from '@/lib/schedule';
 import { buildGoogleMapsUrl, buildWhatsAppUrl, LOCAL_SEO_DEFAULTS } from '@/lib/seo';
 import { useStoreConfigStore } from '@/store/useStoreConfigStore';
+import { FooterLinkColumns } from './FooterLinkColumns';
 
 const PAYMENT_PILLS = ['Pago Móvil', 'Transferencia', 'Zelle', 'Efectivo USD'];
 
@@ -67,7 +67,7 @@ export function Footer() {
             </h3>
             <p className="hidden sm:block text-slate-300 leading-relaxed text-[13px] sm:text-sm mt-1">
               {storeConfig?.razon_social || APP_CONFIG.legalName} (RIF:{' '}
-              {storeConfig?.rif || 'J-41037406-3'}).{' '}
+              {storeConfig?.rif || APP_CONFIG.rif}).{' '}
               {storeConfig?.footer_descripcion ||
                 'Distribuidora y bodegón en Barinas con venta al detal por unidad y al mayor por caja cerrada.'}
             </p>
@@ -116,79 +116,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="col-span-1 lg:col-span-2 space-y-3 sm:space-y-4">
-          <h4 className="text-sm sm:text-base font-black text-white tracking-tight border-b border-white/15 pb-2 sm:pb-2.5">
-            Departamentos
-          </h4>
-          <ul className="space-y-2 sm:space-y-2.5 text-[13px] sm:text-sm text-slate-300">
-            <li>
-              <Link href="/catalogo/01" className="hover:text-white transition-colors">
-                Licores y Destilados
-              </Link>
-            </li>
-            <li>
-              <Link href="/catalogo/09" className="hover:text-white transition-colors">
-                Cervezas y Maltas
-              </Link>
-            </li>
-            <li>
-              <Link href="/catalogo/11" className="hover:text-white transition-colors">
-                Alimentos y Víveres
-              </Link>
-            </li>
-            <li>
-              <Link href="/catalogo/02" className="hover:text-white transition-colors">
-                Refrescos y Bebidas
-              </Link>
-            </li>
-            <li>
-              <Link href="/catalogo/05" className="hover:text-white transition-colors">
-                Confitería y Snacks
-              </Link>
-            </li>
-            <li>
-              <Link href="/catalogo/03" className="hover:text-white transition-colors">
-                Hielo y Eventos
-              </Link>
-            </li>
-          </ul>
-        </div>
-
-        <div className="col-span-1 lg:col-span-3 space-y-3 sm:space-y-4">
-          <h4 className="text-sm sm:text-base font-black text-white tracking-tight border-b border-white/15 pb-2 sm:pb-2.5">
-            Atención al Cliente
-          </h4>
-          <ul className="space-y-2 sm:space-y-2.5 text-[13px] sm:text-sm text-slate-300">
-            <li>
-              <Link
-                href="/preguntas-frecuentes"
-                className="hover:text-white transition-colors font-semibold"
-              >
-                Ayuda y Preguntas Frecuentes (FAQ)
-              </Link>
-            </li>
-            <li>
-              <Link href="/privacidad" className="hover:text-white transition-colors">
-                Políticas de Privacidad y Cookies
-              </Link>
-            </li>
-            <li>
-              <Link href="/terminos" className="hover:text-white transition-colors">
-                Términos y Condiciones (+18)
-              </Link>
-            </li>
-            <li>
-              <Link href="/favoritos" className="hover:text-white transition-colors">
-                Mis Productos Favoritos
-              </Link>
-            </li>
-            <li>
-              <Link href="/cuenta" className="hover:text-white transition-colors">
-                Mi Cuenta y Seguimiento de Pedidos
-              </Link>
-            </li>
-          </ul>
-        </div>
+        <FooterLinkColumns />
 
         <div className="col-span-2 sm:col-span-1 lg:col-span-3 space-y-3 sm:space-y-4">
           <h4 className="text-sm sm:text-base font-black text-white tracking-tight border-b border-white/15 pb-2 sm:pb-2.5">

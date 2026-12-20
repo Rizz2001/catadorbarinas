@@ -10,7 +10,7 @@ import { useCartStore } from '@/store/useCartStore';
 import { useWishlistStore } from '@/store/useWishlistStore';
 import { useBcvStore } from '@/store/useBcvStore';
 import { useStoreConfigStore } from '@/store/useStoreConfigStore';
-import { IMAGE_FALLBACKS } from '@/constants/config';
+import { IMAGE_FALLBACKS, resolveOfficialLogo } from '@/constants/config';
 import {
   getDefaultPurchaseMode,
   getEffectivePriceUsd,
@@ -30,7 +30,7 @@ interface ProductCardProps {
 
 export function ProductCard({ product, className, isCompact = false }: ProductCardProps) {
   const storeConfig = useStoreConfigStore((state) => state.config);
-  const cmsLogo = storeConfig?.logo_url || IMAGE_FALLBACKS.product;
+  const cmsLogo = resolveOfficialLogo(storeConfig?.logo_url);
 
   const rawImage = product.images?.[0];
   const isNoImage =
@@ -104,6 +104,7 @@ export function ProductCard({ product, className, isCompact = false }: ProductCa
       <ProductCardTopActions
         productName={product.name}
         isFav={isFav}
+        inCartQty={inCartQty}
         canAddMore={canAddMore}
         isAdded={isAdded}
         onToggleFavorite={(e) => {
@@ -179,8 +180,6 @@ export function ProductCard({ product, className, isCompact = false }: ProductCa
           hasDiscount={hasDiscount}
           inCartQty={inCartQty}
           canAddMore={canAddMore}
-          isAdded={isAdded}
-          onQuickAdd={handleAddToCart}
           onUpdateQuantity={(qty) => updateQuantity(product.id, qty, mode)}
         />
       </div>

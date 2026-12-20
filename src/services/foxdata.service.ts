@@ -1,6 +1,7 @@
 import { Product } from '../types';
 import { adaptFoxDataProducts, RawFoxDataProductDto } from '../adapters/foxdata.adapter';
-import { getProductImagesMap, getProductCmsConfigsMap, getStoreConfig } from './cms.service';
+import { getProductImagesMap, getProductCmsConfigsMap } from './cms.service';
+import { getStoreConfigServer } from './cms.server';
 import { resolveCatalogSubgroup } from '@/lib/catalogFilters';
 import {
   DEFAULT_GROUPS,
@@ -127,6 +128,13 @@ const memorySubgroupsCache = new Map<
   string,
   CacheItem<{ CodGrupo: string; CodSubgrupo: string; Nombre: string }[]>
 >();
+
+export function invalidateFoxDataCaches(): void {
+  memoryRawGroupCache.clear();
+  memoryExistenciasCache = null;
+  memoryGroupsCache = null;
+  memorySubgroupsCache.clear();
+}
 
 /**
  * Ejecuta una petición GET autenticada contra FoxData, renovando automáticamente el token si recibe 401
@@ -321,7 +329,7 @@ async function fetchFullGroupArticulos(
     fetchExistenciasBodegonMap(),
     getProductImagesMap(),
     getProductCmsConfigsMap(),
-    getStoreConfig(),
+    getStoreConfigServer(),
   ]);
 
   const globalAllowBackorder = Boolean(storeConfig?.permitir_venta_sin_stock_global);

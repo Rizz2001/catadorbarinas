@@ -1,5 +1,19 @@
 import type { Metadata, Viewport } from 'next';
+import { Geist, Playfair_Display } from 'next/font/google';
 import './globals.css';
+
+const geistSans = Geist({
+  subsets: ['latin'],
+  variable: '--font-geist-sans',
+  display: 'swap',
+});
+
+const playfairDisplay = Playfair_Display({
+  subsets: ['latin'],
+  weight: ['600', '700'],
+  variable: '--font-serif-display',
+  display: 'swap',
+});
 import {
   Header,
   CartDrawer,
@@ -108,7 +122,10 @@ export default async function RootLayout({
   const webSiteJsonLd = buildWebSiteJsonLd(storeName);
 
   return (
-    <html lang="es-VE" className="h-full antialiased scroll-smooth">
+    <html
+      lang="es-VE"
+      className={`${geistSans.variable} ${playfairDisplay.variable} h-full antialiased scroll-smooth`}
+    >
       <body className="min-h-full flex flex-col bg-[#F7F8FA] text-slate-900 overflow-x-clip">
         <script
           type="application/ld+json"

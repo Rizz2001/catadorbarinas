@@ -1,13 +1,17 @@
 'use client';
 
-import Link from 'next/link';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
 import { useStoreSchedule } from '@/hooks/useStoreSchedule';
+import { useAuthSession } from '@/hooks/useAuthSession';
 import { StoreClosedBanner } from '@/components/checkout/StoreClosedBanner';
+import { CheckoutAuthBottomSheet } from '@/components/checkout/CheckoutAuthBottomSheet';
 import { CartPriceSummaryRows } from './CartPriceSummaryRows';
 
 interface CartDrawerFooterProps {
   totals: {
+    itemCount: number;
     subtotalUsd: number;
     subtotalVes: number;
     discountUsd: number;
@@ -25,30 +29,50 @@ export function CartDrawerFooter({
   bcvRate,
   onCloseCart,
 }: CartDrawerFooterProps) {
+  const router = useRouter();
   const schedule = useStoreSchedule();
+  const { isAuthenticated } = useAuthSession();
+  const [showAuthSheet, setShowAuthSheet] = useState(false);
+
+  const handleCheckoutClick = () => {
+    if (isAuthenticated === false) {
+      setShowAuthSheet(true);
+      return;
+    }
+    onCloseCart();
+    router.push('/checkout');
+  };
 
   return (
-    <div className="sticky bottom-0 shrink-0 border-t border-gray-100 bg-white px-4 py-3.5 sm:px-5 sm:py-4 space-y-3 shadow-[0_-6px_24px_-10px_rgba(15,23,42,0.1)]">
-      <StoreClosedBanner schedule={schedule} compact />
+    <>
+      <div className="sticky bottom-0 shrink-0 border-t border-gray-100 bg-white px-4 py-3.5 sm:px-5 sm:py-4 space-y-3 shadow-[0_-6px_24px_-10px_rgba(15,23,42,0.1)]">
+        <StoreClosedBanner schedule={schedule} compact />
 
-      <CartPriceSummaryRows
+        <CartPriceSummaryRows
+          subtotalUsd={totals.subtotalUsd}
+          subtotalVes={totals.subtotalVes}
+          bcvRate={bcvRate}
+          totalUsd={totals.subtotalUsd}
+          totalVes={totals.subtotalVes}
+        />
+
+        <button
+          type="button"
+          onClick={handleCheckoutClick}
+          className="w-full min-h-[48px] px-5 rounded-full bg-catador-navy hover:bg-catador-blue text-white font-extrabold text-sm flex items-center justify-center gap-2 transition-colors active:scale-[0.99] cursor-pointer"
+        >
+          <span>Ir a pagar</span>
+          <ArrowRight className="h-4 w-4" strokeWidth={2} />
+        </button>
+      </div>
+
+      <CheckoutAuthBottomSheet
+        isOpen={showAuthSheet}
+        onClose={() => setShowAuthSheet(false)}
+        itemCount={totals.itemCount}
         subtotalUsd={totals.subtotalUsd}
         subtotalVes={totals.subtotalVes}
-        discountUsd={totals.discountUsd}
-        discountVes={totals.discountVes}
-        bcvRate={bcvRate}
-        totalUsd={totals.subtotalUsd}
-        totalVes={totals.subtotalVes}
       />
-
-      <Link
-        href="/checkout"
-        onClick={onCloseCart}
-        className="w-full min-h-[48px] px-5 rounded-full bg-catador-navy hover:bg-catador-blue text-white font-extrabold text-sm flex items-center justify-center gap-2 transition-colors active:scale-[0.99]"
-      >
-        <span>Ir a pagar</span>
-        <ArrowRight className="h-4 w-4" strokeWidth={2} />
-      </Link>
-    </div>
+    </>
   );
 }

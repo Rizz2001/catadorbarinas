@@ -47,6 +47,25 @@ function createEphemeralAnonClient() {
   });
 }
 
+async function findAuthUserByEmail(
+  adminClient: ReturnType<typeof getSupabaseAdmin>,
+  email: string
+) {
+  const normalized = email.trim().toLowerCase();
+  const perPage = 1000;
+  for (let page = 1; page <= 10; page++) {
+    const { data, error } = await adminClient.auth.admin.listUsers({
+      page,
+      perPage,
+    });
+    if (error || !data?.users?.length) return null;
+    const match = data.users.find((u) => u.email?.toLowerCase() === normalized);
+    if (match) return match;
+    if (data.users.length < perPage) return null;
+  }
+  return null;
+}
+
 /**
  * Server Action para registrar usuarios en Gran Catador.
  * Envía el correo real de confirmación mediante Supabase Auth,
@@ -90,11 +109,8 @@ export async function registerUserAction(input: RegisterInput): Promise<Register
 
     const adminClient = getSupabaseAdmin();
 
-    // 1. Verificar si el correo ya existe para dar un mensaje claro en español
-    const { data: existingList } = await adminClient.auth.admin.listUsers();
-    const alreadyExists = existingList?.users?.some(
-      (u) => u.email?.toLowerCase() === email
-    );
+    // 1. Verificar si el correo ya existe (paginado) para dar un mensaje claro en español
+    const alreadyExists = Boolean(await findAuthUserByEmail(adminClient, email));
 
     if (alreadyExists) {
       return {
@@ -236,8 +252,7 @@ export async function resendConfirmationEmailAction(
 
     const adminClient = getSupabaseAdmin();
 
-    const { data: userData } = await adminClient.auth.admin.listUsers();
-    const foundUser = userData?.users?.find((u) => u.email?.toLowerCase() === cleanEmail);
+    const foundUser = await findAuthUserByEmail(adminClient, cleanEmail);
 
     if (!foundUser) {
       return {

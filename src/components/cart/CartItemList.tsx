@@ -6,7 +6,7 @@ import { useCartStore } from '@/store/useCartStore';
 import { useBcvStore } from '@/store/useBcvStore';
 import { useStoreConfigStore } from '@/store/useStoreConfigStore';
 import { useIsHydrated } from '@/hooks/useIsHydrated';
-import { IMAGE_FALLBACKS } from '@/constants/config';
+import { resolveOfficialLogo } from '@/constants/config';
 import { CartPageItemRow } from './CartPageItemRow';
 
 export function CartItemList() {
@@ -21,7 +21,7 @@ export function CartItemList() {
   } = useCartStore();
   const bcvRate = useBcvStore((state) => state.rateInfo.rate);
   const storeConfig = useStoreConfigStore((state) => state.config);
-  const cmsLogo = storeConfig?.logo_url || IMAGE_FALLBACKS.product;
+  const cmsLogo = resolveOfficialLogo(storeConfig?.logo_url);
 
   if (!hydrated) {
     return (

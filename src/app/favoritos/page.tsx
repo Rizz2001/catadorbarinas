@@ -3,10 +3,15 @@
 import Link from 'next/link';
 import { Heart, Trash2, ArrowLeft, ShoppingBag } from 'lucide-react';
 import { useWishlistStore } from '@/store/useWishlistStore';
+import { useIsHydrated } from '@/hooks/useIsHydrated';
 import { ProductCard } from '@/components/ecommerce/ProductCard';
+import { ProductCardSkeleton } from '@/components/ecommerce/ProductCardSkeleton';
 
 export default function FavoritosPage() {
-  const { items, clearFavorites } = useWishlistStore();
+  const hydrated = useIsHydrated();
+  const rawItems = useWishlistStore((state) => state.items);
+  const clearFavorites = useWishlistStore((state) => state.clearFavorites);
+  const items = hydrated ? rawItems : [];
 
   return (
     <main className="container mx-auto max-w-7xl px-4 py-6 md:py-10 space-y-6">
@@ -20,12 +25,14 @@ export default function FavoritosPage() {
               Mis Productos Favoritos
             </h1>
             <p className="text-[13px] text-slate-600 tabular-nums">
-              {items.length} {items.length === 1 ? 'artículo guardado' : 'artículos guardados'} para compra rápida por unidad o caja
+              {!hydrated
+                ? 'Cargando tus artículos guardados...'
+                : `${items.length} ${items.length === 1 ? 'artículo guardado' : 'artículos guardados'} para compra rápida por unidad o caja`}
             </p>
           </div>
         </div>
 
-        {items.length > 0 && (
+        {hydrated && items.length > 0 && (
           <button
             type="button"
             onClick={clearFavorites}
@@ -36,7 +43,13 @@ export default function FavoritosPage() {
         )}
       </div>
 
-      {items.length === 0 ? (
+      {!hydrated ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+          {[...Array(5)].map((_, i) => (
+            <ProductCardSkeleton key={i} />
+          ))}
+        </div>
+      ) : items.length === 0 ? (
         <div className="rounded-2xl bg-white border border-slate-200 p-10 sm:p-14 text-center space-y-4">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#F7F8FA] text-slate-400">
             <ShoppingBag className="h-8 w-8" strokeWidth={1.5}/>

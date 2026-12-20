@@ -103,12 +103,8 @@ export function CheckoutStepSummary({
                   </div>
                 </div>
                 <div className="text-right shrink-0 tabular-nums">
-                  <span className="font-bold text-slate-900 block">
-                    {formatUsd(effectivePrice * quantity)}
-                  </span>
-                  <span className="text-[11px] text-slate-400">
-                    {formatVes(effectivePrice * quantity * bcvRate)}
-                  </span>
+                <span className="font-bold text-slate-900 block">{formatUsd(effectivePrice * quantity)}</span>
+                <span className="text-[11px] text-slate-400">{formatVes(effectivePrice * quantity * bcvRate)}</span>
                 </div>
               </div>
             );
@@ -119,8 +115,6 @@ export function CheckoutStepSummary({
           <CartPriceSummaryRows
             subtotalUsd={subtotalUsd}
             subtotalVes={subtotalVes}
-            discountUsd={0}
-            discountVes={0}
             deliveryLabel={deliveryLabel}
             shippingUsd={shippingUsd}
             bcvRate={bcvRate}
@@ -179,21 +173,15 @@ export function CheckoutStepSummary({
                 : 'bg-emerald-600 hover:bg-emerald-700 cursor-pointer'
             )}
           >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5}/>
-                <span>Procesando orden...</span>
-              </>
-            ) : !isStoreOpen ? (
-              <span>Fuera de horario (8:00 AM – 8:40 PM)</span>
-            ) : !isEmailConfirmed ? (
-              <span>Confirma tu correo para ordenar</span>
-            ) : (
-              <>
-                <MessageSquareText className="h-4 w-4" strokeWidth={1.5}/>
-                <span>Confirmar Pedido y Abrir Chat</span>
-              </>
-            )}
+          {isSubmitting ? (
+            <><Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5}/><span>Procesando orden...</span></>
+          ) : !isStoreOpen ? (
+            <span>Fuera de horario (8:00 AM – 8:40 PM)</span>
+          ) : !isEmailConfirmed ? (
+            <span>Confirma tu correo para ordenar</span>
+          ) : (
+            <><MessageSquareText className="h-4 w-4" strokeWidth={1.5}/><span>Confirmar Pedido y Abrir Chat</span></>
+          )}
           </button>
         </div>
 

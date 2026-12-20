@@ -1,14 +1,10 @@
 'use client';
 
-import React, { useEffect, useState, Suspense } from 'react';
+import { Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { User, Package, Shield, Loader2, ChevronRight, Home } from 'lucide-react';
-import { supabase } from '@/lib/supabase/client';
-import { useDeliveryStore } from '@/store/useDeliveryStore';
-import { BARINAS_ZONE_COORDS, hasValidGpsCoordinates } from '@/lib/delivery';
-import { PedidoConDetalles } from '@/types';
-import { Database } from '@/types/supabase';
+import { useAccountDashboard } from '@/hooks/useAccountDashboard';
 import {
   AccountHero,
   AccountProfileTab,
@@ -18,196 +14,24 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-type PerfilRow = Database['public']['Tables']['perfiles']['Row'];
-
 function CuentaContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const tabParam = searchParams.get('tab');
-
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [saveSuccess, setSaveSuccess] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
-
-  const [user, setUser] = useState<{ id: string; email?: string } | null>(null);
-  const [perfil, setPerfil] = useState<PerfilRow | null>(null);
-  const [userOrders, setUserOrders] = useState<PedidoConDetalles[]>([]);
-  const [activeTab, setActiveTab] = useState<'perfil' | 'pedidos' | 'seguridad'>(
-    tabParam === 'pedidos' ? 'pedidos' : tabParam === 'seguridad' ? 'seguridad' : 'perfil'
-  );
-
-  const [formData, setFormData] = useState({
-    nombre: '',
-    cedula: '',
-    telefono: '',
-    direccion: '',
-    latitud: null as number | null,
-    longitud: null as number | null,
-  });
-  const [selectedZone, setSelectedZone] = useState('');
-
-  useEffect(() => {
-    if (tabParam === 'pedidos' || tabParam === 'seguridad' || tabParam === 'perfil') {
-      const timer = setTimeout(() => setActiveTab(tabParam), 0);
-      return () => clearTimeout(timer);
-    }
-  }, [tabParam]);
-
-  useEffect(() => {
-    let mounted = true;
-
-    async function loadData() {
-      try {
-        setLoading(true);
-        // Validar sesión con getUser() de @supabase/ssr y fallback a getSession()
-        let currentUser = (await supabase.auth.getUser()).data.user;
-        if (!currentUser) {
-          const session = (await supabase.auth.getSession()).data.session;
-          currentUser = session?.user || null;
-        }
-
-        if (!currentUser) {
-          window.location.replace('/login?redirect=/cuenta');
-          return;
-        }
-
-        if (!mounted) return;
-        setUser(currentUser);
-
-        // Cargar Perfil
-        const { data: p } = await supabase
-          .from('perfiles')
-          .select('*')
-          .eq('id', currentUser.id)
-          .single();
-
-        if (p && mounted) {
-          const prof = p as PerfilRow;
-          setPerfil(prof);
-          setFormData({
-            nombre: prof.nombre || '',
-            cedula: prof.cedula || '',
-            telefono: prof.telefono || '',
-            direccion: prof.direccion || '',
-            latitud: prof.latitud ?? null,
-            longitud: prof.longitud ?? null,
-          });
-          useDeliveryStore.getState().hydrateFromProfile({
-            userId: currentUser.id,
-            direccion: prof.direccion || null,
-            latitud: typeof prof.latitud === 'number' ? prof.latitud : null,
-            longitud: typeof prof.longitud === 'number' ? prof.longitud : null,
-          });
-          const matchedZone = Object.keys(BARINAS_ZONE_COORDS).find((z) =>
-            (prof.direccion || '').toLowerCase().includes(z.toLowerCase())
-          );
-          if (matchedZone) setSelectedZone(matchedZone);
-        }
-
-        // Cargar Pedidos del Usuario
-        const res = await fetch('/api/pedidos');
-        if (res.ok && mounted) {
-          const json = await res.json();
-          if (Array.isArray(json.orders)) {
-            const myOrders = json.orders.filter(
-              (o: PedidoConDetalles) =>
-                o.usuario_id === currentUser.id ||
-                (p?.cedula && o.cliente_cedula === p.cedula) ||
-                (p?.telefono && o.cliente_telefono === p.telefono)
-            );
-            setUserOrders(myOrders);
-          }
-        }
-      } catch (err) {
-        console.error('Error cargando cuenta:', err);
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    }
-
-    loadData();
-
-    return () => {
-      mounted = false;
-    };
-  }, [router]);
-
-  const handleFieldChange = (field: string, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-  };
-
-  const handleLocationChange = (lat: number | null, lng: number | null) => {
-    setFormData((prev) => ({ ...prev, latitud: lat, longitud: lng }));
-  };
-
-  const handleSaveProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) return;
-    setSaving(true);
-    setSaveSuccess(false);
-    setSaveError(null);
-
-    try {
-      const payload = {
-        nombre: formData.nombre,
-        cedula: formData.cedula,
-        telefono: formData.telefono,
-        direccion: formData.direccion,
-        latitud: formData.latitud ?? null,
-        longitud: formData.longitud ?? null,
-        updated_at: new Date().toISOString(),
-      };
-
-      let error = null;
-      if (perfil) {
-        const res = await supabase
-          .from('perfiles')
-          .update(payload)
-          .eq('id', user.id);
-        error = res.error;
-      } else {
-        const res = await supabase
-          .from('perfiles')
-          .upsert({
-            id: user.id,
-            ...payload,
-            rol: 'cliente',
-          });
-        error = res.error;
-      }
-
-      if (error) throw error;
-
-      setPerfil((prev) =>
-        prev
-          ? { ...prev, ...payload }
-          : ({ id: user.id, ...payload, rol: 'cliente' } as PerfilRow)
-      );
-      useDeliveryStore.getState().applyProfileSavedLocation({
-        userId: user.id,
-        direccion: formData.direccion,
-        latitud: hasValidGpsCoordinates(formData.latitud, formData.longitud)
-          ? formData.latitud
-          : null,
-        longitud: hasValidGpsCoordinates(formData.latitud, formData.longitud)
-          ? formData.longitud
-          : null,
-      });
-      setSaveSuccess(true);
-      setTimeout(() => setSaveSuccess(false), 3500);
-    } catch (err: unknown) {
-      console.error('Error guardando perfil:', err);
-      const errObj = err as { message?: string; details?: string; hint?: string };
-      const msg =
-        errObj?.message ||
-        errObj?.details ||
-        (err instanceof Error ? err.message : 'Error al guardar los datos');
-      setSaveError(msg);
-    } finally {
-      setSaving(false);
-    }
-  };
+  const {
+    loading,
+    saving,
+    saveSuccess,
+    saveError,
+    user,
+    perfil,
+    userOrders,
+    activeTab,
+    setActiveTab,
+    formData,
+    selectedZone,
+    handleFieldChange,
+    handleLocationChange,
+    handleSaveProfile,
+  } = useAccountDashboard(searchParams.get('tab'));
 
   if (loading) {
     return (
@@ -220,7 +44,6 @@ function CuentaContent() {
 
   return (
     <main className="container mx-auto px-4 py-6 sm:py-8 max-w-4xl space-y-5">
-      {/* Migas de Pan (Breadcrumbs) */}
       <nav aria-label="Navegación" className="flex items-center gap-1.5 text-xs text-slate-400 font-medium">
         <Link href="/" className="hover:text-catador-blue flex items-center gap-1">
           <Home className="h-3.5 w-3.5" strokeWidth={1.5}/>
@@ -230,10 +53,8 @@ function CuentaContent() {
         <span className="text-slate-700 font-bold">Mi Cuenta</span>
       </nav>
 
-      {/* Hero del Usuario con Avatar, Rol, Estadísticas y Salir */}
       <AccountHero user={user} perfil={perfil} orders={userOrders} />
 
-      {/* Pestañas de Navegación en Píldora (Opción C) */}
       <div className="flex items-center gap-1.5 p-1 rounded-full bg-white border border-slate-200">
         <button
           type="button"
@@ -286,7 +107,6 @@ function CuentaContent() {
         </button>
       </div>
 
-      {/* Contenido de la Pestaña Activa */}
       {activeTab === 'perfil' && (
         <AccountProfileTab
           isEmailConfirmed={Boolean(perfil?.correo_confirmado || perfil?.rol === 'admin')}

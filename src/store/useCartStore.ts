@@ -36,6 +36,7 @@ interface CartState {
     nextMode: PurchaseMode
   ) => void;
   clearCart: () => void;
+  reconcileProducts: (freshProducts: Product[]) => void;
   setNotes: (notes: string) => void;
   getTotals: (bcvRate?: number) => CartTotals;
   getTotalItemsCount: () => number;
@@ -268,6 +269,46 @@ export const useCartStore = create<CartState>()(
       },
 
       clearCart: () => set({ items: [], lastStockWarning: null }),
+
+      reconcileProducts: (freshProducts: Product[]) => {
+        if (!Array.isArray(freshProducts) || freshProducts.length === 0) return;
+        const freshMap = new Map(freshProducts.map((p) => [p.id, p]));
+
+        set((state) => {
+          let warning: string | null = null;
+          const nextItems: CartItem[] = [];
+
+          for (const item of state.items) {
+            const latest = freshMap.get(item.product.id);
+            if (!latest) {
+              nextItems.push(item);
+              continue;
+            }
+            if (latest.hiddenFromStore) {
+              warning = `"${latest.name}" ya no está disponible en la tienda.`;
+              continue;
+            }
+            const mode = item.purchaseMode || 'unidad';
+            const maxAllowed = getMaxAllowedQuantity(latest, mode, nextItems);
+            if (!latest.allowBackorder && maxAllowed <= 0) {
+              warning = `"${latest.name}" se quedó sin stock suficiente.`;
+              continue;
+            }
+            const clampedQty = latest.allowBackorder
+              ? item.quantity
+              : Math.min(item.quantity, maxAllowed);
+            if (clampedQty < item.quantity) {
+              warning = `Cantidad de "${latest.name}" ajustada al stock actual (${clampedQty}).`;
+            }
+            nextItems.push({ ...item, product: latest, quantity: clampedQty });
+          }
+
+          return {
+            items: nextItems,
+            lastStockWarning: warning ?? state.lastStockWarning,
+          };
+        });
+      },
 
       setNotes: (notes: string) => set({ notes }),
 

@@ -4,13 +4,13 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, Share2, XCircle } from 'lucide-react';
 import { Product, PurchaseMode } from '@/types';
-import { DEFAULT_BCV_RATE, formatPrices, splitUsdParts } from '@/lib/currency';
+import { DEFAULT_BCV_RATE, formatPrices } from '@/lib/currency';
 import { useIsHydrated } from '@/hooks/useIsHydrated';
 import { useCartStore } from '@/store/useCartStore';
 import { useWishlistStore } from '@/store/useWishlistStore';
 import { useBcvStore } from '@/store/useBcvStore';
 import { useStoreConfigStore } from '@/store/useStoreConfigStore';
-import { IMAGE_FALLBACKS } from '@/constants/config';
+import { IMAGE_FALLBACKS, resolveOfficialLogo } from '@/constants/config';
 import {
   getDefaultPurchaseMode,
   getEffectivePriceUsd,
@@ -19,8 +19,10 @@ import {
 } from '@/lib/inventory';
 import { ProductDetailGallery } from './ProductDetailGallery';
 import { ProductPresentationSelector } from './ProductPresentationSelector';
+import { ProductDetailSpecsTable } from './ProductDetailSpecsTable';
 import { ProductDetailBuyBox } from './ProductDetailBuyBox';
 import { ProductDetailExtraSection } from './ProductDetailExtraSection';
+import { ProductStockStatus } from './ProductStockBadge';
 
 interface ProductDetailViewProps {
   product: Product;
@@ -30,7 +32,7 @@ interface ProductDetailViewProps {
 export function ProductDetailView({ product, relatedProducts = [] }: ProductDetailViewProps) {
   const router = useRouter();
   const storeConfig = useStoreConfigStore((state) => state.config);
-  const cmsLogo = storeConfig?.logo_url || IMAGE_FALLBACKS.product;
+  const cmsLogo = resolveOfficialLogo(storeConfig?.logo_url);
 
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [hasError, setHasError] = useState<boolean>(false);
@@ -104,7 +106,6 @@ export function ProductDetailView({ product, relatedProducts = [] }: ProductDeta
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
   };
 
-  const { intPart, decPart } = splitUsdParts(totalSelectionPrices.usdFormatted);
   const categoryBadge =
     product.brand && !product.category.toUpperCase().includes(product.brand.toUpperCase())
       ? `${product.brand} · ${product.category}`
@@ -118,8 +119,9 @@ export function ProductDetailView({ product, relatedProducts = [] }: ProductDeta
 
   return (
     <div className="space-y-6 sm:space-y-8 min-w-0 max-w-full">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-start">
-        <div className="lg:col-span-5 min-w-0">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+        {/* Columna 1: Galería con miniaturas */}
+        <div className="lg:col-span-4 min-w-0">
           <ProductDetailGallery
             name={product.name}
             images={product.images}
@@ -134,57 +136,47 @@ export function ProductDetailView({ product, relatedProducts = [] }: ProductDeta
           />
         </div>
 
-        <section className="lg:col-span-7 rounded-2xl bg-white border border-slate-100 sm:border-slate-200 p-4 sm:p-7 space-y-4 sm:space-y-5 min-w-0 shadow-sm">
+        {/* Columna 2: Título, SKU, Selector Unidad/Caja y Tabla Técnica */}
+        <section className="lg:col-span-4 rounded-2xl bg-white border border-slate-100 sm:border-slate-200 p-4 sm:p-6 space-y-4 min-w-0 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center rounded-full bg-[#F7F8FA] border border-slate-200/80 px-3 py-1 text-xs font-extrabold text-slate-700 truncate">
               {categoryBadge}
             </span>
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="hidden sm:inline text-xs font-bold text-slate-500 tabular-nums">
-                SKU: {product.sku}
-              </span>
-              <button
-                type="button"
-                onClick={handleShare}
-                aria-label="Compartir por WhatsApp"
-                title="Compartir por WhatsApp"
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 min-h-[36px] text-xs font-extrabold text-slate-700 hover:border-catador-blue hover:text-catador-blue transition-colors cursor-pointer"
-              >
-                <Share2 className="h-3.5 w-3.5 text-catador-blue" strokeWidth={1.5}/>
-                <span className="hidden sm:inline">Compartir</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleShare}
+              aria-label="Compartir por WhatsApp"
+              title="Compartir por WhatsApp"
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 min-h-[36px] text-xs font-extrabold text-slate-700 hover:border-catador-blue hover:text-catador-blue transition-colors cursor-pointer"
+            >
+              <Share2 className="h-3.5 w-3.5 text-catador-blue" strokeWidth={1.5}/>
+              <span>Compartir</span>
+            </button>
           </div>
 
           <div className="space-y-2">
-            <h1 className="text-lg sm:text-2xl lg:text-[26px] font-black text-slate-900 tracking-tight leading-tight break-words">
+            <h1 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight leading-tight break-words">
               {product.name}
             </h1>
-            {product.inStock ? (
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-extrabold tabular-nums">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" strokeWidth={1.5}/>
-                <span>{product.stockQuantity} {product.unit.toLowerCase()}s disponibles en Barinas</span>
-              </div>
-            ) : (
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold">
-                <XCircle className="h-4 w-4 text-slate-400 shrink-0" strokeWidth={1.5}/>
-                <span>Agotado temporalmente</span>
-              </div>
-            )}
-          </div>
-
-          <div className="rounded-xl bg-[#F7F8FA] border border-slate-200/80 p-4 flex flex-wrap items-baseline justify-between gap-2 tabular-nums">
-            <div>
-              <p className="inline-flex items-start text-3xl sm:text-4xl font-black text-[#0F172A] tracking-tight leading-none">
-                <span className="text-[0.58em] font-extrabold mr-0.5 mt-[0.12em]">$</span>
-                <span>{intPart}</span>
-                <span className="text-[0.55em] font-extrabold ml-0.5 mt-[0.12em]">.{decPart}</span>
-              </p>
-              <p className="text-sm font-extrabold text-slate-600 mt-1">
-                {totalSelectionPrices.vesFormatted} <span className="text-slate-500 font-bold">BCV</span>
-              </p>
+            <div className="flex flex-wrap items-center gap-2">
+              {product.inStock ? (
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-extrabold tabular-nums">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" strokeWidth={1.5}/>
+                  <span>{product.stockQuantity} {product.unit.toLowerCase()}s en Barinas</span>
+                </div>
+              ) : (
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold">
+                  <XCircle className="h-3.5 w-3.5 text-slate-400 shrink-0" strokeWidth={1.5}/>
+                  <span>Agotado temporalmente</span>
+                </div>
+              )}
+              {product.stockQuantity > 0 && product.stockQuantity <= 5 && (
+                <ProductStockStatus
+                  stockQuantity={product.stockQuantity}
+                  allowBackorder={product.allowBackorder}
+                />
+              )}
             </div>
-            <span className="text-xs font-extrabold text-slate-600">{priceContextLabel}</span>
           </div>
 
           <ProductPresentationSelector
@@ -197,6 +189,11 @@ export function ProductDetailView({ product, relatedProducts = [] }: ProductDeta
             onModeSwitch={handleModeSwitch}
           />
 
+          <ProductDetailSpecsTable product={product} mode={mode} unitsPerBox={unitsPerBox} />
+        </section>
+
+        {/* Columna 3: Sticky Buy Box Bimonetaria + Métodos de Pago */}
+        <aside className="lg:col-span-4 lg:sticky lg:top-28 min-w-0">
           <ProductDetailBuyBox
             mode={mode}
             unitsPerBox={unitsPerBox}
@@ -206,13 +203,15 @@ export function ProductDetailView({ product, relatedProducts = [] }: ProductDeta
             isOutOfStock={isOutOfStock}
             isAdded={isAdded}
             feedbackMsg={feedbackMsg}
+            priceContextLabel={priceContextLabel}
             totalUsdFormatted={totalSelectionPrices.usdFormatted}
             totalVesFormatted={totalSelectionPrices.vesFormatted}
+            transferActive={storeConfig?.transferencia_activa !== false}
             onQuantityChange={setQuantity}
             onAddToCart={handleAddToCart}
             onDirectBuy={handleDirectBuy}
           />
-        </section>
+        </aside>
       </div>
 
       <ProductDetailExtraSection product={product} relatedProducts={relatedProducts} />

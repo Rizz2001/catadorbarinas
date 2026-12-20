@@ -1,7 +1,8 @@
 'use client';
 
-import { AlertTriangle, Check, Minus, Plus, ShoppingCart, Zap } from 'lucide-react';
+import { AlertTriangle, Check, Minus, Plus, ShieldCheck, ShoppingCart, Zap } from 'lucide-react';
 import { PurchaseMode } from '@/types';
+import { splitUsdParts } from '@/lib/currency';
 import { cn } from '@/lib/utils';
 
 interface ProductDetailBuyBoxProps {
@@ -13,8 +14,10 @@ interface ProductDetailBuyBoxProps {
   isOutOfStock: boolean;
   isAdded: boolean;
   feedbackMsg: string | null;
+  priceContextLabel: string;
   totalUsdFormatted: string;
   totalVesFormatted: string;
+  transferActive?: boolean;
   onQuantityChange: (qty: number) => void;
   onAddToCart: () => void;
   onDirectBuy: () => void;
@@ -29,29 +32,50 @@ export function ProductDetailBuyBox({
   isOutOfStock,
   isAdded,
   feedbackMsg,
+  priceContextLabel,
   totalUsdFormatted,
   totalVesFormatted,
+  transferActive = true,
   onQuantityChange,
   onAddToCart,
   onDirectBuy,
 }: ProductDetailBuyBoxProps) {
   const requiredBaseUnits = safeQuantity * (mode === 'caja' ? unitsPerBox : 1);
+  const { intPart, decPart } = splitUsdParts(totalUsdFormatted);
+  const paymentMethods = [
+    'Pago Móvil',
+    ...(transferActive ? ['Transferencia'] : []),
+    'Zelle',
+    'Efectivo USD',
+  ];
 
   return (
-    <div className="pt-4 border-t border-slate-100 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-0.5">
-          <span className="text-xs font-extrabold text-slate-700 block">
-            Cantidad
-          </span>
+    <div className="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+      <div className="rounded-xl bg-[#F7F8FA] border border-slate-200/80 p-3.5 space-y-1 tabular-nums">
+        <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block">
+          {priceContextLabel}
+        </span>
+        <p className="inline-flex items-start text-3xl font-black text-[#0F172A] tracking-tight leading-none">
+          <span className="text-[0.58em] font-extrabold mr-0.5 mt-[0.12em]">$</span>
+          <span>{intPart}</span>
+          <span className="text-[0.55em] font-extrabold ml-0.5 mt-[0.12em]">.{decPart}</span>
+        </p>
+        <p className="text-sm font-extrabold text-slate-600">
+          {totalVesFormatted} <span className="text-slate-500 font-bold">BCV</span>
+        </p>
+      </div>
+
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-extrabold text-slate-700">Cantidad</span>
           {mode === 'caja' && (
-            <span className="text-[11px] font-bold text-slate-500 tabular-nums block">
-              Equivale a {requiredBaseUnits} unidades
+            <span className="text-[11px] font-bold text-slate-500 tabular-nums">
+              Equivale a {requiredBaseUnits} und
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="inline-flex items-center rounded-full bg-[#0F172A] text-white p-1 tabular-nums shadow-2xs">
             <button
               type="button"
@@ -104,7 +128,7 @@ export function ProductDetailBuyBox({
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div className="space-y-2.5">
         <button
           type="button"
           onClick={onAddToCart}
@@ -133,7 +157,7 @@ export function ProductDetailBuyBox({
           onClick={onDirectBuy}
           disabled={isOutOfStock}
           className={cn(
-            'w-full flex items-center justify-center gap-2 h-11 md:h-12 px-5 rounded-full font-extrabold text-[13px] border transition-all active:scale-[0.98]',
+            'w-full flex items-center justify-center gap-2 h-11 md:h-11 px-5 rounded-full font-extrabold text-[13px] border transition-all active:scale-[0.98]',
             isOutOfStock
               ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
               : 'bg-[#FEF3C7]/60 hover:bg-[#FEF3C7] text-[#8B3E03] border-[#EB9C53]/70 cursor-pointer'
@@ -142,6 +166,23 @@ export function ProductDetailBuyBox({
           <Zap className="h-4 w-4 text-[#D99B38]" strokeWidth={1.5}/>
           <span>{isOutOfStock ? 'Sin Existencias' : 'Comprar ahora directo'}</span>
         </button>
+      </div>
+
+      <div className="pt-3 border-t border-slate-100 space-y-2">
+        <p className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
+          <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" strokeWidth={1.75} />
+          <span>Métodos de pago aceptados</span>
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          {paymentMethods.map((method) => (
+            <span
+              key={method}
+              className="rounded-full bg-[#F7F8FA] border border-slate-200/80 px-2.5 py-0.5 text-[11px] font-bold text-slate-700"
+            >
+              {method}
+            </span>
+          ))}
+        </div>
       </div>
 
       {/* Barra fija inferior en móvil sobre BottomNav para agregar con 1 toque */}

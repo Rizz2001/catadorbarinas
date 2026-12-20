@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { requireAdminUser } from '@/lib/supabase/api-auth';
 import { invalidateServerCmsCache } from '@/services/cms.server';
+import { invalidateFoxDataCaches } from '@/services/foxdata.service';
 import {
   invalidateClientCmsCaches,
   invalidateProductCmsConfigCache,
@@ -15,6 +16,7 @@ export async function POST() {
 
   try {
     invalidateServerCmsCache();
+    invalidateFoxDataCaches();
     invalidateClientCmsCaches();
     invalidateProductCmsConfigCache();
     revalidateTag('foxdata-catalog', 'max');

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchArticulosSmartVentas, fetchSubgruposInv } from '@/services/foxdata.service';
 import { resolveCatalogSubgroup } from '@/lib/catalogFilters';
+import { requireAdminUser } from '@/lib/supabase/api-auth';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -8,6 +9,11 @@ export async function GET(request: NextRequest) {
   const codSubgrupo = resolveCatalogSubgroup(searchParams.get('codSubgrupo'));
   const fetchSubgroupsOnly = searchParams.get('subgroups') === 'true';
   const includeHidden = searchParams.get('includeHidden') === 'true';
+
+  if (includeHidden) {
+    const auth = await requireAdminUser();
+    if (!auth.ok) return auth.response;
+  }
 
   try {
     if (fetchSubgroupsOnly) {

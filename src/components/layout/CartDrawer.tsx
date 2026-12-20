@@ -1,11 +1,12 @@
 'use client';
 
+import { useEffect } from 'react';
 import { X, Trash2, ShoppingBag, AlertTriangle } from 'lucide-react';
 import { useCartStore } from '@/store/useCartStore';
 import { useBcvStore } from '@/store/useBcvStore';
 import { useStoreConfigStore } from '@/store/useStoreConfigStore';
 import { useCartTotals } from '@/hooks/useCartTotals';
-import { IMAGE_FALLBACKS } from '@/constants/config';
+import { resolveOfficialLogo } from '@/constants/config';
 import { CartDrawerItemRow } from '@/components/cart/CartDrawerItemRow';
 import { CartDrawerFooter } from '@/components/cart/CartDrawerFooter';
 
@@ -18,13 +19,37 @@ export function CartDrawer() {
     removeItem,
     switchPurchaseMode,
     clearCart,
+    reconcileProducts,
     lastStockWarning,
   } = useCartStore();
 
   const bcvRate = useBcvStore((state) => state.rateInfo.rate);
   const totals = useCartTotals();
   const storeConfig = useStoreConfigStore((state) => state.config);
-  const cmsLogo = storeConfig?.logo_url || IMAGE_FALLBACKS.product;
+  const cmsLogo = resolveOfficialLogo(storeConfig?.logo_url);
+
+  useEffect(() => {
+    if (!isOpen || items.length === 0) return;
+    let active = true;
+    const payload = items.map((i) => ({ id: i.product.id, codGrupo: i.product.codGrupo }));
+    fetch('/api/cart/validate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: payload }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && Array.isArray(data?.products)) {
+          reconcileProducts(data.products);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+    // Revalida únicamente al abrir el cajón del carrito
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
   if (!isOpen) return null;
 

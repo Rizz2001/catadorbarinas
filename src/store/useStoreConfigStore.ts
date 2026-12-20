@@ -12,7 +12,7 @@ export const DEFAULT_STORE_CONFIG: StoreConfig = {
   id: 'general',
   nombre_tienda: APP_CONFIG.name,
   razon_social: APP_CONFIG.legalName,
-  rif: 'J-50123456-7',
+  rif: APP_CONFIG.rif,
   telefono_atencion: APP_CONFIG.phone,
   direccion_fisica: APP_CONFIG.address,
   horario_despacho: STORE_HOURS_DISPLAY,
@@ -53,28 +53,6 @@ export const DEFAULT_STORE_CONFIG: StoreConfig = {
   footer_transparencia_texto:
     'Todos nuestros precios están expresados en Dólares ($ USD) y Bolívares (Bs. / VES) calculados a la tasa oficial vigente del Banco Central de Venezuela (BCV).',
   footer_subdireccion: 'C.C. Ciudad Catador • Barinas, Estado Barinas, Venezuela',
-  footer_garantias: [
-    {
-      figura: 'Despacho en Barinas',
-      titulo: 'Delivery en Barinas',
-      subtitulo: 'Cotización automática por GPS y volumen',
-    },
-    {
-      figura: '100% Original',
-      titulo: 'Precinto Oficial',
-      subtitulo: 'Licores importados y despensa garantizada',
-    },
-    {
-      figura: 'Bs. BCV / $ USD',
-      titulo: 'Pagos Bimonetarios',
-      subtitulo: 'Pago Móvil, Zelle y Efectivo Divisas',
-    },
-    {
-      figura: 'Sala en Vivo',
-      titulo: 'Atención Directa',
-      subtitulo: 'Chat en tiempo real en cada pedido',
-    },
-  ],
 };
 
 interface StoreConfigState {

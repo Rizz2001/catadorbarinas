@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { ChevronDown, ArrowRight } from 'lucide-react';
 import { Product } from '@/types';
 import { ProductCard } from './ProductCard';
+import { ProductCardSkeleton } from './ProductCardSkeleton';
 import { LiveCatalogFilterBar } from './LiveCatalogFilterBar';
-import { Skeleton } from '@/components/ui/Skeleton';
 import { useStoreConfigStore } from '@/store/useStoreConfigStore';
 import { useCatalogQuery } from '@/hooks/useCatalogQuery';
 
@@ -120,11 +120,7 @@ export function LiveCatalogSection({
       {isLoading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
           {[...Array(10)].map((_, i) => (
-            <div key={i} className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 space-y-2.5">
-              <Skeleton className="h-44 w-full rounded-xl bg-slate-100" />
-              <Skeleton className="h-3.5 w-1/3 rounded-md bg-slate-100" />
-              <Skeleton className="h-4 w-3/4 rounded-md bg-slate-100" />
-            </div>
+            <ProductCardSkeleton key={i} />
           ))}
         </div>
       ) : products.length === 0 ? (

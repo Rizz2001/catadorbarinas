@@ -581,6 +581,19 @@ export async function getOrdersByUserId(usuarioId: string): Promise<PedidoConDet
   );
 }
 
+export async function getReceivedOrdersCount(): Promise<number> {
+  const supabaseAdmin = getSupabaseAdmin();
+  const { count, error } = await supabaseAdmin
+    .from('pedidos')
+    .select('id', { count: 'exact', head: true })
+    .eq('estado_pedido', 'recibido');
+
+  if (error) {
+    throw new OrderError('Error consultando conteo de pedidos recibidos.', 500);
+  }
+  return count || 0;
+}
+
 export async function getAllOrders(): Promise<PedidoConDetalles[]> {
   const supabaseAdmin = getSupabaseAdmin();
   const { data: pedidos, error } = await supabaseAdmin

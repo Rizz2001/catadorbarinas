@@ -23,6 +23,7 @@ export const OFFICIAL_OG_IMAGE = {
 export const APP_CONFIG = {
   name: 'EL CATADOR.',
   legalName: 'Gran Catador Supermercado y Bodegon',
+  rif: 'J-41037406-3',
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL || 'https://elcatadorbarinas.vercel.app',
   logoAlt: OFFICIAL_LOGO_ALT,
   city: 'Barinas',

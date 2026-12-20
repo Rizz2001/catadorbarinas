@@ -26,12 +26,12 @@ export function AdminSidebar() {
 
   const loadPendingCount = useCallback(async () => {
     try {
-      const res = await fetch('/api/pedidos');
+      const res = await fetch('/api/pedidos?summary=counts');
       if (!res.ok) return;
-      const data = (await res.json()) as { orders?: Array<{ estado_pedido?: string }> };
-      if (!Array.isArray(data.orders)) return;
-      const count = data.orders.filter((o) => o.estado_pedido === 'recibido').length;
-      setPendingCount(count);
+      const data = (await res.json()) as { receivedCount?: number };
+      if (typeof data.receivedCount === 'number') {
+        setPendingCount(data.receivedCount);
+      }
     } catch {
       // Silencioso en navegación global
     }

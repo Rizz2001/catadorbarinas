@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { Menu, ChevronDown, ArrowRight } from 'lucide-react';
 import { DEPARTMENTS } from '@/constants/config';
 import { cn } from '@/lib/utils';
@@ -20,6 +20,8 @@ const NAV_LINKS = [
 export function HeaderNav() {
   const [isDeptOpen, setIsDeptOpen] = useState(false);
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const isCajaFilter = searchParams.get('caja') === '1';
 
   return (
     <nav className="hidden md:block bg-[#081229] text-white relative z-30 border-b border-white/10">
@@ -83,7 +85,14 @@ export function HeaderNav() {
         <div className="relative flex-1 min-w-0 overflow-hidden">
           <div className="flex items-center justify-start md:justify-center gap-4 sm:gap-7 text-[13px] sm:text-sm overflow-x-auto scrollbar-none whitespace-nowrap pl-2 pr-8 min-w-0">
             {NAV_LINKS.map((link) => {
-              const isActive = pathname === link.href || pathname.startsWith(`${link.href}/`);
+              let isActive = false;
+              if (link.href === '/catalogo/01?caja=1') {
+                isActive = pathname.startsWith('/catalogo/01') && isCajaFilter;
+              } else if (link.href === '/catalogo/01') {
+                isActive = pathname === '/catalogo/01' && !isCajaFilter;
+              } else if (!link.href.startsWith('/#')) {
+                isActive = pathname === link.href || pathname.startsWith(`${link.href}/`);
+              }
 
               return (
                 <Link

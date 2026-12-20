@@ -1,167 +1,50 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { ShoppingBag, ArrowLeft, ArrowRight, AlertCircle } from 'lucide-react';
-import { useCartStore } from '@/store/useCartStore';
-import { useBcvStore } from '@/store/useBcvStore';
-import { useStoreConfigStore } from '@/store/useStoreConfigStore';
-import { useDeliveryStore } from '@/store/useDeliveryStore';
-import { useCartTotals } from '@/hooks/useCartTotals';
-import { useStoreSchedule } from '@/hooks/useStoreSchedule';
-import { convertUsdToVes, formatUsd, formatVes } from '@/lib/currency';
-import { calculateSmartDeliveryQuote, hasValidGpsCoordinates } from '@/lib/delivery';
+import { formatUsd, formatVes } from '@/lib/currency';
+import { useCheckoutFlow } from '@/hooks/useCheckoutFlow';
 import {
   CheckoutDeliveryForm,
   CheckoutPaymentForm,
   CheckoutWizardStepper,
-  CheckoutWizardStep,
   CheckoutStepSummary,
   CheckoutStepLiveChat,
   CheckoutAuthGate,
   StoreClosedBanner,
-  DeliveryDataState,
-  PaymentDataState,
 } from '@/components/checkout';
-import { PedidoConDetalles } from '@/types';
-import { supabase } from '@/lib/supabase';
-import { resendConfirmationEmailAction } from '@/actions/auth.actions';
 
 export default function CheckoutPage() {
-  const { items, clearCart } = useCartStore();
-  const bcvRate = useBcvStore((state) => state.rateInfo.rate);
-  const storeConfig = useStoreConfigStore((state) => state.config);
-  const baseTotals = useCartTotals();
-  const schedule = useStoreSchedule();
-
-  const [userId, setUserId] = useState<string | null>(null);
-  const [authChecking, setAuthChecking] = useState<boolean>(true);
-  const [currentStep, setCurrentStep] = useState<CheckoutWizardStep>(1);
-  const [createdOrder, setCreatedOrder] = useState<PedidoConDetalles | null>(null);
-  const [isEmailConfirmed, setIsEmailConfirmed] = useState<boolean>(true);
-  const [checkoutResending, setCheckoutResending] = useState<boolean>(false);
-  const [checkoutResendMsg, setCheckoutResendMsg] = useState<string | null>(null);
-
-  const [deliveryData, setDeliveryData] = useState<DeliveryDataState>(() => {
-      const saved = useDeliveryStore.getState();
-    const hasSavedGps = hasValidGpsCoordinates(saved.latitud, saved.longitud);
-    return {
-      nombre: '',
-      cedula: '',
-      telefono: '',
-      email: '',
-      tipoEntrega: saved.deliveryType || 'delivery',
-      direccion: hasSavedGps ? `Ubicación GPS (${saved.latitud!.toFixed(6)}, ${saved.longitud!.toFixed(6)})` : '',
-      zonaBarinas: '',
-      notas: '',
-      latitud: hasSavedGps ? saved.latitud : null,
-      longitud: hasSavedGps ? saved.longitud : null,
-    };
-  });
-
-  React.useEffect(() => {
-    let active = true;
-    async function loadAuthUser() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!active) return;
-      if (user) {
-        setUserId(user.id);
-        const { data: perfil } = await supabase
-          .from('perfiles')
-          .select('*')
-          .eq('id', user.id)
-          .single();
-
-        if (!active) return;
-        const confirmed = perfil?.rol === 'admin' || perfil?.correo_confirmado === true;
-        setIsEmailConfirmed(Boolean(confirmed));
-
-        const deliveryStore = useDeliveryStore.getState();
-        const profileHasGps = hasValidGpsCoordinates(perfil?.latitud, perfil?.longitud);
-
-        deliveryStore.hydrateFromProfile({
-          userId: user.id,
-          direccion: profileHasGps ? `Ubicación GPS (${perfil.latitud}, ${perfil.longitud})` : null,
-          latitud: profileHasGps ? (perfil!.latitud as number) : null,
-          longitud: profileHasGps ? (perfil!.longitud as number) : null,
-        });
-        const updatedStore = useDeliveryStore.getState();
-        const storeHasGps = hasValidGpsCoordinates(updatedStore.latitud, updatedStore.longitud);
-
-        setDeliveryData((prev) => {
-          const prevHasGps = hasValidGpsCoordinates(prev.latitud, prev.longitud);
-          const resolvedLat = prevHasGps
-            ? prev.latitud
-            : storeHasGps
-            ? updatedStore.latitud
-            : profileHasGps
-            ? (perfil!.latitud as number)
-            : null;
-          const resolvedLng = prevHasGps
-            ? prev.longitud
-            : storeHasGps
-            ? updatedStore.longitud
-            : profileHasGps
-            ? (perfil!.longitud as number)
-            : null;
-
-          return {
-            ...prev,
-            nombre: perfil?.nombre || prev.nombre,
-            cedula: perfil?.cedula || prev.cedula,
-            telefono: perfil?.telefono || prev.telefono,
-            email: user.email || prev.email,
-            latitud: resolvedLat,
-            longitud: resolvedLng,
-            direccion:
-              resolvedLat && resolvedLng
-                ? `Ubicación GPS (${resolvedLat.toFixed(6)}, ${resolvedLng.toFixed(6)})`
-                : '',
-            zonaBarinas: '',
-          };
-        });
-      }
-      setAuthChecking(false);
-    }
-    loadAuthUser();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const deliveryQuote = useMemo(() => {
-    return calculateSmartDeliveryQuote({
-      items,
-      subtotalUsd: baseTotals.subtotalUsd,
-      deliveryType: deliveryData.tipoEntrega,
-      userLat: deliveryData.latitud,
-      userLng: deliveryData.longitud,
-      storeConfig,
-    });
-  }, [
+  const {
     items,
-    baseTotals.subtotalUsd,
-    deliveryData.tipoEntrega,
-    deliveryData.latitud,
-    deliveryData.longitud,
+    bcvRate,
     storeConfig,
-  ]);
-
-  const shippingUsd = deliveryQuote.shippingUsd;
-  const finalTotalUsd = Number((baseTotals.subtotalUsd + shippingUsd).toFixed(2));
-  const finalTotalVes = convertUsdToVes(finalTotalUsd, bcvRate);
-
-  const [paymentData, setPaymentData] = useState<PaymentDataState>({
-    metodoPago: 'pago_movil',
-    bancoOrigen: '',
-    telefonoOrigen: '',
-    referencia: '',
-    billetePagoUsd: 50,
-    vueltoCalculadoUsd: 0,
-  });
-
-  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    baseTotals,
+    schedule,
+    userId,
+    authChecking,
+    currentStep,
+    setCurrentStep,
+    createdOrder,
+    isEmailConfirmed,
+    checkoutResending,
+    checkoutResendMsg,
+    deliveryData,
+    handleDeliveryChange,
+    paymentData,
+    setPaymentData,
+    deliveryQuote,
+    shippingUsd,
+    finalTotalUsd,
+    finalTotalVes,
+    isSubmitting,
+    errorMessage,
+    setErrorMessage,
+    handleNextFromStep1,
+    handleNextFromStep2,
+    handleResendCheckoutEmail,
+    handleProcessOrder,
+  } = useCheckoutFlow();
 
   if (items.length === 0 && !createdOrder) {
     return (
@@ -193,190 +76,6 @@ export default function CheckoutPage() {
     );
   }
 
-  const handleNextFromStep1 = () => {
-    setErrorMessage(null);
-    if (!schedule.isOpen) {
-      setErrorMessage(schedule.closedMessage);
-      return;
-    }
-    if (!deliveryData.nombre.trim() || !deliveryData.cedula.trim() || !deliveryData.telefono.trim()) {
-      setErrorMessage('Por favor completa tus datos obligatorios: Nombre, Cédula y Teléfono.');
-      return;
-    }
-    if (
-      deliveryData.tipoEntrega === 'delivery' &&
-      !hasValidGpsCoordinates(deliveryData.latitud, deliveryData.longitud)
-    ) {
-      setErrorMessage(
-        'Para envíos por delivery debes compartir tu ubicación exacta mediante GPS (o seleccionar Retiro en Sede).'
-      );
-      return;
-    }
-    setCurrentStep(2);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleNextFromStep2 = () => {
-    setErrorMessage(null);
-    if (paymentData.metodoPago === 'pago_movil' && (!paymentData.bancoOrigen.trim() || !paymentData.referencia.trim())) {
-      setErrorMessage('Por favor ingresa el Banco Emisor y los últimos dígitos de referencia del Pago Móvil.');
-      return;
-    }
-    if (paymentData.metodoPago === 'transferencia_bancaria' && (!paymentData.bancoOrigen.trim() || !paymentData.referencia.trim())) {
-      setErrorMessage('Por favor ingresa el Banco Emisor y los dígitos de referencia del comprobante de transferencia.');
-      return;
-    }
-    if (paymentData.metodoPago === 'zelle' && (!paymentData.bancoOrigen.trim() || !paymentData.referencia.trim())) {
-      setErrorMessage('Por favor ingresa el titular de la cuenta y la referencia de confirmación Zelle.');
-      return;
-    }
-    setCurrentStep(3);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleResendCheckoutEmail = async () => {
-    if (!deliveryData.email) return;
-    setCheckoutResending(true);
-    setCheckoutResendMsg(null);
-    try {
-      const origin = typeof window !== 'undefined' ? window.location.origin : undefined;
-      const res = await resendConfirmationEmailAction(deliveryData.email, origin);
-      if (res.success) {
-        setCheckoutResendMsg(res.message || 'Enlace reenviado.');
-      } else {
-        setCheckoutResendMsg(res.error || 'Error al reenviar.');
-      }
-    } catch {
-      setCheckoutResendMsg('Error de conexión.');
-    } finally {
-      setCheckoutResending(false);
-    }
-  };
-
-  const handleProcessOrder = async () => {
-    setErrorMessage(null);
-    if (!schedule.isOpen) {
-      setErrorMessage(schedule.closedMessage);
-      return;
-    }
-    if (!userId) {
-      setErrorMessage('Debes registrarte o iniciar sesión para poder procesar tu compra.');
-      return;
-    }
-
-    if (!isEmailConfirmed) {
-      setErrorMessage(
-        'Debes confirmar tu correo electrónico antes de realizar tu pedido. Revisa tu bandeja de entrada o haz clic en reenviar enlace.'
-      );
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      let comprobantePath: string | null = null;
-      if (paymentData.comprobanteFile) {
-        const file = paymentData.comprobanteFile;
-        const rawExt = file.name.split('.').pop() || 'jpg';
-        const safeExt = rawExt.replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'jpg';
-        const storagePath = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${safeExt}`;
-        const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('payment-proofs')
-          .upload(storagePath, file, { cacheControl: '3600', upsert: false });
-
-        if (uploadError || !uploadData?.path) {
-          throw new Error(
-            `No se pudo subir el comprobante de pago: ${uploadError?.message || 'intenta de nuevo'}`
-          );
-        }
-        comprobantePath = uploadData.path;
-      }
-
-      const gpsNote =
-        deliveryData.latitud && deliveryData.longitud
-          ? ` | GPS: https://maps.google.com/?q=${deliveryData.latitud},${deliveryData.longitud}`
-          : '';
-
-      const payload = {
-        clienteNombre: deliveryData.nombre,
-        clienteTelefono: deliveryData.telefono,
-        clienteCedula: deliveryData.cedula,
-        clienteEmail: deliveryData.email,
-        tipoEntrega: deliveryData.tipoEntrega,
-        direccionEntrega:
-          deliveryData.tipoEntrega === 'delivery' &&
-          hasValidGpsCoordinates(deliveryData.latitud, deliveryData.longitud)
-            ? `Ubicación GPS (${deliveryData.latitud!.toFixed(6)}, ${deliveryData.longitud!.toFixed(6)})`
-            : '',
-        zonaBarinas: null,
-        notas: `${deliveryData.notas || ''}${gpsNote}`.trim(),
-        latitudEntrega: deliveryData.latitud ?? null,
-        longitudEntrega: deliveryData.longitud ?? null,
-        items: items.map((it) => ({
-          codArticuloFoxdata: it.product.id,
-          codGrupo: it.product.codGrupo,
-          cantidad: it.quantity,
-          modalidadCompra: it.purchaseMode || 'unidad',
-        })),
-        pago: {
-          metodoPago: paymentData.metodoPago,
-          bancoOrigen: paymentData.bancoOrigen,
-          telefonoOrigen: paymentData.telefonoOrigen || deliveryData.telefono,
-          referencia: paymentData.referencia,
-          comprobantePath,
-          billetePagoUsd:
-            paymentData.metodoPago === 'efectivo_usd'
-              ? paymentData.billetePagoUsd
-              : null,
-        },
-      };
-
-      const res = await fetch('/api/pedidos', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error al guardar el pedido en el servidor');
-
-      if (data.success && data.order) {
-        if (
-          deliveryData.tipoEntrega === 'delivery' &&
-          hasValidGpsCoordinates(deliveryData.latitud, deliveryData.longitud)
-        ) {
-          const gpsLabel = `Ubicación GPS (${deliveryData.latitud!.toFixed(6)}, ${deliveryData.longitud!.toFixed(6)})`;
-          useDeliveryStore.getState().applyProfileSavedLocation({
-            userId,
-            direccion: gpsLabel,
-            latitud: deliveryData.latitud ?? null,
-            longitud: deliveryData.longitud ?? null,
-          });
-          if (userId) {
-            void supabase
-              .from('perfiles')
-              .update({
-                direccion: gpsLabel,
-                latitud: deliveryData.latitud ?? null,
-                longitud: deliveryData.longitud ?? null,
-                updated_at: new Date().toISOString(),
-              })
-              .eq('id', userId);
-          }
-        }
-        setCreatedOrder(data.order as PedidoConDetalles);
-        setCurrentStep(4);
-        clearCart();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      } else {
-        throw new Error('Respuesta inesperada al crear el pedido');
-      }
-    } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Ocurrió un error al procesar el pedido.');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   return (
     <main className="container mx-auto px-3 sm:px-4 py-4 md:py-8 pb-24 md:pb-8 space-y-4 sm:space-y-5 max-w-3xl">
       <div className="flex items-center justify-between gap-3">
@@ -393,7 +92,6 @@ export default function CheckoutPage() {
         )}
       </div>
 
-      {/* Barra de Progreso Compacta */}
       <CheckoutWizardStepper
         currentStep={currentStep}
         orderCreated={Boolean(createdOrder)}
@@ -412,7 +110,6 @@ export default function CheckoutPage() {
         </div>
       )}
 
-      {/* PASO 1: DATOS DEL CLIENTE Y UBICACIÓN */}
       {currentStep === 1 && (
         <section className="rounded-2xl border border-gray-100 bg-white p-4 sm:p-6 shadow-sm space-y-4">
           <div className="flex items-center justify-between border-b border-gray-100 pb-2.5">
@@ -424,14 +121,7 @@ export default function CheckoutPage() {
 
           <CheckoutDeliveryForm
             deliveryData={deliveryData}
-            onChange={(updated) => {
-              const store = useDeliveryStore.getState();
-              if (updated.tipoEntrega) store.setDeliveryType(updated.tipoEntrega);
-              if (typeof updated.latitud === 'number' && typeof updated.longitud === 'number') {
-                store.setGpsLocation(updated.latitud, updated.longitud, updated.direccion);
-              }
-              setDeliveryData((prev) => ({ ...prev, ...updated }));
-            }}
+            onChange={handleDeliveryChange}
             deliveryQuote={deliveryQuote}
             bcvRate={bcvRate}
             storeAddress={storeConfig?.direccion_fisica}
@@ -451,7 +141,6 @@ export default function CheckoutPage() {
         </section>
       )}
 
-      {/* PASO 2: MÉTODO DE PAGO Y PAGO */}
       {currentStep === 2 && (
         <section className="rounded-2xl border border-gray-100 bg-white p-4 sm:p-6 shadow-sm space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2.5">
@@ -491,7 +180,6 @@ export default function CheckoutPage() {
         </section>
       )}
 
-      {/* PASO 3: RESUMEN DE LA ORDEN */}
       {currentStep === 3 && (
         <CheckoutStepSummary
           items={items}
@@ -515,7 +203,6 @@ export default function CheckoutPage() {
         />
       )}
 
-      {/* PASO 4: CHAT EN VIVO Y SEGUIMIENTO */}
       {currentStep === 4 && createdOrder && (
         <CheckoutStepLiveChat initialOrder={createdOrder} userId={userId} />
       )}
