@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { ArrowLeft, FileText, MessageSquare } from 'lucide-react';
 import { PedidoConDetalles, EstadoPedido, EstadoPago } from '@/types';
-import { AdminOrderQueue, AdminOrderDetail, QuickDeliveryCalculatorModal } from '@/components/admin';
+import { AdminOrderQueue, AdminOrderDetail, QuickDeliveryCalculatorModal, type OrderQueueFilter } from '@/components/admin';
 import { ADMIN_QUICK_REPLIES, AdminPedidosHeaderKpis } from '@/components/admin/pedidos/AdminPedidosHeaderKpis';
 import { AdminOrderChatPanel } from '@/components/admin/pedidos/AdminOrderChatPanel';
 import { SegmentedControl, SegmentedControlItem } from '@/components/admin/ui';
@@ -21,11 +21,12 @@ export default function AdminPedidosCommandCenterPage() {
   const [orders, setOrders] = useState<PedidoConDetalles[]>([]);
   const [selectedOrder, setSelectedOrder] = useState<PedidoConDetalles | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<OrderQueueFilter>('todos');
   const [isUpdating, setIsUpdating] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | null>(null);
   const [mobileViewOpen, setMobileViewOpen] = useState(false);
-  const [mobileTab, setMobileTab] = useState<'detalle' | 'chat'>('detalle');
+  const [activeWorkspaceTab, setActiveWorkspaceTab] = useState<'detalle' | 'chat'>('detalle');
   const [deliveryCalcOpen, setDeliveryCalcOpen] = useState(false);
 
   const loadOrders = useCallback(async () => {
@@ -140,9 +141,9 @@ export default function AdminPedidosCommandCenterPage() {
     }
   };
 
-  const handleMobileTabChange = (val: string) => {
+  const handleWorkspaceTabChange = (val: string) => {
     const nextTab = val as 'detalle' | 'chat';
-    setMobileTab(nextTab);
+    setActiveWorkspaceTab(nextTab);
     if (nextTab === 'chat' && selectedOrder) {
       setSelectedOrder((prev) => (prev ? { ...prev, mensajes_no_leidos: 0 } : prev));
       setOrders((prev) => prev.map((o) => (o.id === selectedOrder.id ? { ...o, mensajes_no_leidos: 0 } : o)));
@@ -153,7 +154,18 @@ export default function AdminPedidosCommandCenterPage() {
 
   return (
     <main className="px-4 sm:px-5 2xl:px-6 pt-4 sm:pt-6 pb-8 space-y-4 max-w-[1680px] mx-auto min-w-0">
-      <AdminPedidosHeaderKpis totalOrdersCount={orders.length} kpis={kpis} soundEnabled={soundEnabled} notificationPermission={notificationPermission} onToggleSound={handleToggleAlerts} onTestAlert={handleTestAlert} onOpenDeliveryCalc={() => setDeliveryCalcOpen(true)} onSync={loadOrders} />
+      <AdminPedidosHeaderKpis
+        totalOrdersCount={orders.length}
+        kpis={kpis}
+        activeFilter={statusFilter}
+        onFilterChange={setStatusFilter}
+        soundEnabled={soundEnabled}
+        notificationPermission={notificationPermission}
+        onToggleSound={handleToggleAlerts}
+        onTestAlert={handleTestAlert}
+        onOpenDeliveryCalc={() => setDeliveryCalcOpen(true)}
+        onSync={loadOrders}
+      />
 
       {mobileViewOpen && selectedOrder && (
         <div className="xl:hidden space-y-2.5">
@@ -161,21 +173,51 @@ export default function AdminPedidosCommandCenterPage() {
             <ArrowLeft className="w-4 h-4 shrink-0" strokeWidth={1.5} />
             <span>Volver a la cola ({orders.length})</span>
           </button>
-          <SegmentedControl layout="fill" label={`Vista de orden #${selectedOrder.numero_orden}`} value={mobileTab} onChange={handleMobileTabChange}>
+          <SegmentedControl layout="fill" label={`Vista de orden #${selectedOrder.numero_orden}`} value={activeWorkspaceTab} onChange={handleWorkspaceTabChange}>
             <SegmentedControlItem value="detalle" label="Detalle y Despacho" icon={<FileText className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />} />
             <SegmentedControlItem value="chat" label="Chat en Vivo" icon={<span className="inline-flex items-center gap-1"><MessageSquare className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />{unreadCount > 0 && <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-black text-white">{unreadCount}</span>}</span>} />
           </SegmentedControl>
         </div>
       )}
 
-      <div className="grid grid-cols-1 xl:grid-cols-[256px_minmax(420px,1fr)_280px] min-[1380px]:grid-cols-[280px_minmax(420px,1fr)_300px] gap-3 2xl:gap-4 items-start">
-        <div className={cn('min-w-0 xl:h-[calc(100vh-220px)] xl:overflow-y-auto', !mobileViewOpen || !selectedOrder ? 'block' : 'hidden xl:block')}>
-          <AdminOrderQueue orders={orders} selectedOrderId={selectedOrder?.id || null} onSelectOrder={(ord) => { setSelectedOrder(ord); setMobileViewOpen(true); setMobileTab('detalle'); setOrders((prev) => prev.map((o) => (o.id === ord.id ? { ...o, mensajes_no_leidos: 0 } : o))); }} searchTerm={searchTerm} onSearchChange={setSearchTerm} />
+      <div className="grid grid-cols-1 xl:grid-cols-[310px_minmax(0,1fr)] 2xl:grid-cols-[320px_minmax(0,1fr)_340px] gap-4 items-start">
+        <div className={cn('min-w-0 xl:sticky xl:top-4', !mobileViewOpen || !selectedOrder ? 'block' : 'hidden xl:block')}>
+          <AdminOrderQueue
+            orders={orders}
+            selectedOrderId={selectedOrder?.id || null}
+            onSelectOrder={(ord) => {
+              setSelectedOrder(ord);
+              setMobileViewOpen(true);
+              setActiveWorkspaceTab('detalle');
+              setOrders((prev) => prev.map((o) => (o.id === ord.id ? { ...o, mensajes_no_leidos: 0 } : o)));
+            }}
+            searchTerm={searchTerm}
+            onSearchChange={setSearchTerm}
+            statusFilter={statusFilter}
+            onStatusFilterChange={setStatusFilter}
+          />
         </div>
-        <div className={cn('min-w-0 xl:h-[calc(100vh-220px)] xl:overflow-y-auto', mobileViewOpen && selectedOrder && mobileTab === 'detalle' ? 'block' : 'hidden xl:block')}>
-          <AdminOrderDetail order={selectedOrder} onUpdateStatus={handleUpdateStatus} onDeleteOrder={handleDeleteOrder} isUpdating={isUpdating} />
+
+        <div className={cn('min-w-0 space-y-3', mobileViewOpen && selectedOrder ? 'block' : 'hidden xl:block')}>
+          {selectedOrder && (
+            <div className="hidden xl:block 2xl:hidden">
+              <SegmentedControl layout="fill" label={`Vista de orden #${selectedOrder.numero_orden}`} value={activeWorkspaceTab} onChange={handleWorkspaceTabChange}>
+                <SegmentedControlItem value="detalle" label="Detalle y Despacho" icon={<FileText className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />} />
+                <SegmentedControlItem value="chat" label="Chat en Vivo" icon={<span className="inline-flex items-center gap-1"><MessageSquare className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />{unreadCount > 0 && <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-black text-white">{unreadCount}</span>}</span>} />
+              </SegmentedControl>
+            </div>
+          )}
+
+          <div className={cn(activeWorkspaceTab === 'detalle' ? 'block' : 'hidden 2xl:block')}>
+            <AdminOrderDetail order={selectedOrder} onUpdateStatus={handleUpdateStatus} onDeleteOrder={handleDeleteOrder} isUpdating={isUpdating} />
+          </div>
+
+          <div className={cn('2xl:hidden', activeWorkspaceTab === 'chat' ? 'block' : 'hidden')}>
+            <AdminOrderChatPanel order={selectedOrder} quickReplies={ADMIN_QUICK_REPLIES} />
+          </div>
         </div>
-        <div className={cn('min-w-0 xl:h-[calc(100vh-220px)] xl:overflow-y-auto', mobileViewOpen && selectedOrder && mobileTab === 'chat' ? 'block' : 'hidden xl:block')}>
+
+        <div className="hidden 2xl:block min-w-0 2xl:sticky 2xl:top-4">
           <AdminOrderChatPanel order={selectedOrder} quickReplies={ADMIN_QUICK_REPLIES} />
         </div>
       </div>

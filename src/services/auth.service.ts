@@ -33,6 +33,40 @@ export async function signInWithEmail(email: string, password: string) {
   return { session: data.session, user: data.user, perfil: null };
 }
 
+export async function signInWithGoogle(redirectPath?: string) {
+  const origin =
+    typeof window !== 'undefined'
+      ? window.location.origin
+      : process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+
+  const safeNext =
+    redirectPath && redirectPath.startsWith('/') && !redirectPath.startsWith('//')
+      ? redirectPath
+      : '';
+
+  const redirectTo = safeNext
+    ? `${origin}/auth/callback?next=${encodeURIComponent(safeNext)}`
+    : `${origin}/auth/callback`;
+
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo,
+      queryParams: {
+        prompt: 'select_account',
+      },
+    },
+  });
+
+  if (error) {
+    throw new Error(
+      translateAuthError(error, 'No se pudo conectar con Google. Intenta nuevamente.')
+    );
+  }
+
+  return data;
+}
+
 export async function signOutUser() {
   const { error } = await supabase.auth.signOut();
   if (error) {

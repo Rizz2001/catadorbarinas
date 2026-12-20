@@ -12,6 +12,7 @@ import { RegisterSuccessView } from './RegisterSuccessView';
 import { RegisterGpsBlock } from './RegisterGpsBlock';
 import { RegisterCredentialsBlock } from './RegisterCredentialsBlock';
 import { RegisterIdentityFields } from './RegisterIdentityFields';
+import { GoogleSignInButton } from './GoogleSignInButton';
 
 export function RegisterForm() {
   const searchParams = useSearchParams();
@@ -110,6 +111,21 @@ export function RegisterForm() {
           <span>{error}</span>
         </div>
       )}
+
+      <GoogleSignInButton
+        redirectTo={redirectParam || undefined}
+        label="Registrarse con Google"
+        disabled={loading}
+        onError={(msg) => setError(msg)}
+      />
+
+      <div className="relative flex items-center py-0.5">
+        <div className="grow border-t border-slate-200" />
+        <span className="mx-3 shrink-0 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          o crea tu cuenta con correo
+        </span>
+        <div className="grow border-t border-slate-200" />
+      </div>
 
       <RegisterIdentityFields
         nombre={formData.nombre}

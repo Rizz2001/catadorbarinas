@@ -292,7 +292,6 @@ function CuentaContent() {
           isEmailConfirmed={Boolean(perfil?.correo_confirmado || perfil?.rol === 'admin')}
           userEmail={user?.email}
           selectedZone={selectedZone}
-          onSelectZone={setSelectedZone}
           formData={formData}
           onChange={handleFieldChange}
           onChangeLocation={handleLocationChange}

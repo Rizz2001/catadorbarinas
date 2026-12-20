@@ -5,6 +5,8 @@ import { formatUsd, formatVes } from '@/lib/currency';
 import { AdminPushToggle } from '@/components/admin/AdminPushToggle';
 import { AdminPageHeader } from '@/components/admin/ui';
 import { AdminAlertsMenu } from './AdminAlertsMenu';
+import type { OrderQueueFilter } from '@/components/admin/AdminOrderQueue';
+import { cn } from '@/lib/utils';
 
 export const ADMIN_QUICK_REPLIES = [
   '¡Hola! Ya estamos revisando tu comprobante de pago.',
@@ -26,6 +28,8 @@ export interface AdminPedidosKpis {
 interface AdminPedidosHeaderKpisProps {
   totalOrdersCount: number;
   kpis: AdminPedidosKpis;
+  activeFilter: OrderQueueFilter;
+  onFilterChange: (filter: OrderQueueFilter) => void;
   soundEnabled: boolean;
   notificationPermission?: NotificationPermission | null;
   onToggleSound: () => void;
@@ -35,11 +39,13 @@ interface AdminPedidosHeaderKpisProps {
 }
 
 /**
- * Cabecera operativa limpia y banda de KPIs del Centro de Despacho.
+ * Cabecera operativa limpia y banda de KPIs interactivos del Centro de Despacho.
  */
 export function AdminPedidosHeaderKpis({
   totalOrdersCount,
   kpis,
+  activeFilter,
+  onFilterChange,
   soundEnabled,
   notificationPermission = null,
   onToggleSound,
@@ -49,14 +55,23 @@ export function AdminPedidosHeaderKpis({
 }: AdminPedidosHeaderKpisProps) {
   const needsPermission = notificationPermission === 'default';
 
-  const kpiCards = [
+  const kpiCards: {
+    label: string;
+    dotClass: string;
+    value: string;
+    valueClass: string;
+    sub: string;
+    subClass: string;
+    filterKey?: OrderQueueFilter;
+  }[] = [
     {
       label: 'Por verificar',
       dotClass: 'bg-amber-500',
-      value: String(kpis.receivedCount),
-      valueClass: 'text-slate-900',
-      sub: `${kpis.pendingPayCount} pagos pendientes`,
-      subClass: 'font-semibold text-amber-700',
+      value: String(kpis.pendingPayCount),
+      valueClass: 'text-amber-700',
+      sub: `${kpis.receivedCount} recién recibidas`,
+      subClass: 'font-semibold text-amber-700/80',
+      filterKey: 'pago_pendiente',
     },
     {
       label: 'En bodegón y ruta',
@@ -65,6 +80,7 @@ export function AdminPedidosHeaderKpis({
       valueClass: 'text-catador-blue',
       sub: 'despachos activos',
       subClass: 'font-medium text-slate-500',
+      filterKey: 'preparando',
     },
     {
       label: 'Completadas',
@@ -73,6 +89,7 @@ export function AdminPedidosHeaderKpis({
       valueClass: 'text-emerald-700',
       sub: `de ${totalOrdersCount} órdenes`,
       subClass: 'font-medium text-slate-500',
+      filterKey: 'entregado',
     },
     {
       label: 'Volumen activo',
@@ -81,6 +98,7 @@ export function AdminPedidosHeaderKpis({
       valueClass: 'text-slate-900',
       sub: formatVes(kpis.revenueVes),
       subClass: 'font-semibold text-slate-500 truncate',
+      filterKey: 'todos',
     },
   ];
 
@@ -140,19 +158,30 @@ export function AdminPedidosHeaderKpis({
         </div>
       )}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 rounded-xl bg-white border border-slate-200/80 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80">
-        {kpiCards.map((kpi) => (
-          <div key={kpi.label} className="px-4 py-3.5">
-            <span className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-              <span className={`h-1.5 w-1.5 rounded-full ${kpi.dotClass}`} />
-              <span>{kpi.label}</span>
-            </span>
-            <div className="flex items-baseline gap-2 mt-1.5 tabular-nums">
-              <span className={`text-xl font-bold tracking-tight ${kpi.valueClass}`}>{kpi.value}</span>
-              <span className={`text-xs ${kpi.subClass}`}>{kpi.sub}</span>
-            </div>
-          </div>
-        ))}
+      <div className="grid grid-cols-2 lg:grid-cols-4 rounded-xl bg-white border border-slate-200/80 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80 overflow-hidden">
+        {kpiCards.map((kpi) => {
+          const isSelected = kpi.filterKey && activeFilter === kpi.filterKey;
+          return (
+            <button
+              key={kpi.label}
+              type="button"
+              onClick={() => kpi.filterKey && onFilterChange(kpi.filterKey)}
+              className={cn(
+                'px-4 py-3 text-left transition-colors cursor-pointer',
+                isSelected ? 'bg-slate-50 ring-1 ring-inset ring-[#0F172A]/20' : 'hover:bg-slate-50/70'
+              )}
+            >
+              <span className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                <span className={`h-1.5 w-1.5 rounded-full ${kpi.dotClass}`} />
+                <span>{kpi.label}</span>
+              </span>
+              <div className="flex items-baseline gap-2 mt-1 tabular-nums">
+                <span className={`text-xl font-bold tracking-tight ${kpi.valueClass}`}>{kpi.value}</span>
+                <span className={`text-xs ${kpi.subClass}`}>{kpi.sub}</span>
+              </div>
+            </button>
+          );
+        })}
       </div>
     </>
   );

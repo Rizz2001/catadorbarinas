@@ -4,24 +4,19 @@ import {
   User,
   CreditCard,
   Phone,
-  MapPin,
   Save,
   Loader2,
   CheckCircle2,
   AlertCircle,
 } from 'lucide-react';
 import { useGpsLocator } from '@/hooks/useGpsLocator';
-import { BARINAS_ZONE_COORDS } from '@/lib/delivery';
 import { AccountGpsCard } from './AccountGpsCard';
 import { AccountUnconfirmedBanner } from './AccountUnconfirmedBanner';
-
-const BARINAS_ZONES = Object.keys(BARINAS_ZONE_COORDS);
 
 interface AccountProfileTabProps {
   isEmailConfirmed?: boolean;
   userEmail?: string;
   selectedZone?: string;
-  onSelectZone?: (zone: string) => void;
   formData: {
     nombre: string;
     cedula: string;
@@ -42,7 +37,6 @@ export function AccountProfileTab({
   isEmailConfirmed = true,
   userEmail,
   selectedZone = '',
-  onSelectZone,
   formData,
   onChange,
   onChangeLocation,
@@ -125,55 +119,6 @@ export function AccountProfileTab({
               placeholder="Ej: 0414-1234567"
               className="w-full min-h-[44px] rounded-full border border-slate-200 bg-[#F7F8FA] focus:bg-white pl-10 pr-4 py-2 text-base md:text-sm text-slate-900 focus:outline-none focus:border-catador-blue font-mono"
             />
-          </div>
-        </div>
-
-        <div className="space-y-3">
-          {onSelectZone && (
-            <div>
-              <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
-                Sector de referencia (Opcional)
-              </label>
-              <select
-                value={selectedZone}
-                onChange={(e) => {
-                  const zone = e.target.value;
-                  onSelectZone(zone);
-                  if (zone && !formData.direccion.trim()) {
-                    onChange('direccion', zone);
-                  }
-                }}
-                className="w-full min-h-[44px] rounded-full border border-slate-200 bg-[#F7F8FA] focus:bg-white px-4 py-2 text-base md:text-sm text-slate-900 focus:outline-none focus:border-catador-blue"
-              >
-                <option value="">Detecta tu ubicación GPS exacta abajo</option>
-                {BARINAS_ZONES.map((z) => (
-                  <option key={z} value={z}>
-                    {z}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <div>
-            <div className="flex items-center justify-between gap-2 mb-1.5">
-              <label className="block text-xs font-extrabold text-slate-700">
-                Dirección de Entrega en Barinas
-              </label>
-              <span className="text-[11px] font-semibold text-slate-500">
-                Se precarga automáticamente en tu carrito
-              </span>
-            </div>
-            <div className="relative">
-              <MapPin className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" strokeWidth={1.5}/>
-              <textarea
-                rows={2}
-                value={formData.direccion}
-                onChange={(e) => onChange('direccion', e.target.value)}
-                placeholder="Sector, urbanización, calle, casa o punto de referencia en Barinas"
-                className="w-full rounded-2xl border border-slate-200 bg-[#F7F8FA] focus:bg-white pl-10 pr-4 py-2.5 text-base md:text-sm text-slate-900 focus:outline-none focus:border-catador-blue"
-              />
-            </div>
           </div>
         </div>
 

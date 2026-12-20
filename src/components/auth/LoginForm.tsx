@@ -7,10 +7,12 @@ import { Lock, Mail, ArrowRight, Loader2, AlertCircle, Eye, EyeOff } from 'lucid
 import { signInWithEmail } from '@/services/auth.service';
 import { translateAuthError } from '@/lib/auth-errors';
 import { supabase } from '@/lib/supabase/client';
+import { GoogleSignInButton } from './GoogleSignInButton';
 
 export function LoginForm() {
   const searchParams = useSearchParams();
   const redirectParam = searchParams.get('redirect') || '';
+  const errorParam = searchParams.get('error');
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -67,17 +69,37 @@ export function LoginForm() {
     }
   };
 
+  const displayError =
+    error ||
+    (errorParam === 'google_auth_failed'
+      ? 'No se pudo completar el inicio de sesión con Google. Intenta nuevamente.'
+      : null);
+
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {error && (
+      {displayError && (
         <div
           role="alert"
           className="flex items-start gap-2.5 rounded-2xl bg-red-50 border border-red-200 p-3 text-xs text-red-700 font-semibold"
         >
           <AlertCircle className="h-4 w-4 shrink-0 text-red-500 mt-0.5" strokeWidth={1.5}/>
-          <span>{error}</span>
+          <span>{displayError}</span>
         </div>
       )}
+
+      <GoogleSignInButton
+        redirectTo={redirectParam || undefined}
+        disabled={loading}
+        onError={(msg) => setError(msg)}
+      />
+
+      <div className="relative flex items-center py-0.5">
+        <div className="grow border-t border-slate-200" />
+        <span className="mx-3 shrink-0 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          o inicia con tu correo
+        </span>
+        <div className="grow border-t border-slate-200" />
+      </div>
 
       <div>
         <label className="block text-xs font-extrabold text-slate-700 mb-1.5">

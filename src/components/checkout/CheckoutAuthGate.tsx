@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { UserCheck, ShieldCheck, UserPlus, LogIn, ArrowLeft } from 'lucide-react';
 import { formatUsd, formatVes } from '@/lib/currency';
+import { GoogleSignInButton } from '@/components/auth';
 
 interface CheckoutAuthGateProps {
   itemCount: number;
@@ -49,6 +50,8 @@ export function CheckoutAuthGate({
         </div>
 
         <div className="space-y-2.5">
+          <GoogleSignInButton redirectTo="/checkout" label="Continuar con Google" />
+
           <Link
             href="/login?redirect=/checkout"
             className="w-full min-h-[46px] flex items-center justify-center gap-2 rounded-full bg-catador-blue hover:bg-catador-blue-dark py-3 px-5 text-sm font-extrabold text-white transition-colors"
