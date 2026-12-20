@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { Product, TrendCategoryTab, WeeklyTrendsCmsConfig } from '@/types';
 import { ProductCard } from './ProductCard';
+import { useUiStore } from '@/store/useUiStore';
+import { useIsHydrated } from '@/hooks/useIsHydrated';
 import { cn } from '@/lib/utils';
 
 interface WeeklyTrendsBentoProps {
@@ -13,14 +15,21 @@ interface WeeklyTrendsBentoProps {
 }
 
 export function WeeklyTrendsBento({ products, config }: WeeklyTrendsBentoProps) {
+  const hydrated = useIsHydrated();
+  const rawShowOutOfStock = useUiStore((state) => state.showOutOfStock);
+  const includeOutOfStock = hydrated ? rawShowOutOfStock : false;
   const initialTab = config.tabs[0]?.id || 'mas_vendidos';
   const [activeTab, setActiveTab] = useState<TrendCategoryTab>(initialTab);
 
   const sortedProducts = useMemo(() => {
-    const pinnedInTab = products.filter(
+    const visiblePool = includeOutOfStock
+      ? products
+      : products.filter((p) => p.inStock || p.allowBackorder);
+
+    const pinnedInTab = visiblePool.filter(
       (p) => p.isWeeklyTrend && (p.trendTab || 'mas_vendidos') === activeTab
     );
-    const rest = products.filter(
+    const rest = visiblePool.filter(
       (p) => !(p.isWeeklyTrend && (p.trendTab || 'mas_vendidos') === activeTab)
     );
 
@@ -33,7 +42,7 @@ export function WeeklyTrendsBento({ products, config }: WeeklyTrendsBentoProps) 
     }
 
     return [...pinnedInTab, ...rest];
-  }, [products, activeTab]);
+  }, [products, activeTab, includeOutOfStock]);
 
   if (!config.active || sortedProducts.length === 0) return null;
 

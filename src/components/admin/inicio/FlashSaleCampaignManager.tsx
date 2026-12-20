@@ -65,10 +65,10 @@ export function FlashSaleCampaignManager({
           </div>
           <div>
             <h2 className="text-sm font-black text-slate-900 tracking-tight">
-              Campaña y Temporizador (<code className="text-xs font-mono">campaign_end_date</code>)
+              Ofertas Destacadas del Día y Reloj Regresivo
             </h2>
             <p className="text-xs text-slate-500">
-              Define textos y la fecha límite exacta que alimenta los contadores de portada.
+              Define los textos de la campaña y hasta qué fecha/hora corre el reloj en la portada.
             </p>
           </div>
         </div>
@@ -144,6 +144,39 @@ export function FlashSaleCampaignManager({
             onCampaignChange({ ...campaign, endsAt: iso, campaign_end_date: iso })
           }
         />
+      </div>
+
+      {/* Vista previa en vivo del encabezado de Ofertas */}
+      <div
+        className={`rounded-2xl border border-slate-200 bg-[#F7F8FA] p-3.5 flex flex-wrap items-center justify-between gap-2 transition-opacity ${
+          !campaign.active ? 'opacity-50' : ''
+        }`}
+      >
+        <div>
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] border border-[#EB9C53]/60 px-2.5 py-0.5 text-[10px] font-extrabold text-[#8B3E03]">
+            {campaign.badgeText || 'Ofertas del Día'}
+          </span>
+          <h3 className="text-sm font-black text-slate-900 mt-1">
+            {campaign.title || 'Ofertas Destacadas del Día'}
+          </h3>
+          {campaign.subtitle && <p className="text-[11px] text-slate-500">{campaign.subtitle}</p>}
+        </div>
+        <div className="flex items-center gap-1 tabular-nums text-[11px] font-black">
+          <span className="text-xs font-bold text-slate-600 mr-1">
+            {campaign.countdownLabel || 'Termina en:'}
+          </span>
+          <span className="rounded-lg bg-[#FEF3C7] border border-[#EB9C53]/60 px-2 py-1 text-[#8B3E03]">
+            12h
+          </span>
+          <span>:</span>
+          <span className="rounded-lg bg-[#FEF3C7] border border-[#EB9C53]/60 px-2 py-1 text-[#8B3E03]">
+            00m
+          </span>
+          <span>:</span>
+          <span className="rounded-lg bg-[#FEF3C7] border border-[#EB9C53]/60 px-2 py-1 text-[#8B3E03]">
+            00s
+          </span>
+        </div>
       </div>
     </section>
   );

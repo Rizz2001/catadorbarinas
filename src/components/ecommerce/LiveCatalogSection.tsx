@@ -1,13 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ChevronDown, ArrowRight } from 'lucide-react';
 import { Product } from '@/types';
 import { ProductCard } from './ProductCard';
 import { ProductCardSkeleton } from './ProductCardSkeleton';
+import { OutOfStockTogglePill } from './OutOfStockTogglePill';
 import { LiveCatalogFilterBar } from './LiveCatalogFilterBar';
 import { useStoreConfigStore } from '@/store/useStoreConfigStore';
+import { useUiStore } from '@/store/useUiStore';
+import { useIsHydrated } from '@/hooks/useIsHydrated';
 import { useCatalogQuery } from '@/hooks/useCatalogQuery';
 
 export interface SmartVentasGroup {
@@ -27,6 +30,7 @@ interface LiveCatalogSectionProps {
   initialSubgroups: SmartVentasSubgroup[];
   initialProducts: Product[];
   initialTotalCount?: number;
+  initialInStockCount?: number;
   customTitle?: string | null;
   customSubtitle?: string | null;
 }
@@ -39,9 +43,13 @@ export function LiveCatalogSection({
   initialSubgroups,
   initialProducts,
   initialTotalCount,
+  initialInStockCount,
   customTitle,
   customSubtitle,
 }: LiveCatalogSectionProps) {
+  const hydrated = useIsHydrated();
+  const rawShowOutOfStock = useUiStore((state) => state.showOutOfStock);
+  const includeOutOfStock = hydrated ? rawShowOutOfStock : false;
   const storeConfig = useStoreConfigStore((state) => state.config);
   const catalogTitle =
     customTitle || storeConfig?.catalogo_titulo || 'Catálogo General Bodegón';
@@ -71,11 +79,37 @@ export function LiveCatalogSection({
 
   const activeGroups = groups.filter((g) => g.SmartVentas === 1 || g.SmartVentas === undefined);
   const currentGroupName = activeGroups.find((g) => g.CodGrupo === selectedGroup)?.Nombre || 'Licores';
-  const visibleProducts = products.slice(0, visibleCount);
+
+  const outOfStockCount = useMemo(() => {
+    const loadedOut = products.filter((p) => !p.inStock && !p.allowBackorder).length;
+    if (
+      selectedGroup === '01' &&
+      selectedSubgroup === 'todos' &&
+      typeof initialTotalCount === 'number' &&
+      typeof initialInStockCount === 'number'
+    ) {
+      return Math.max(loadedOut, initialTotalCount - initialInStockCount);
+    }
+    return loadedOut;
+  }, [products, selectedGroup, selectedSubgroup, initialTotalCount, initialInStockCount]);
+
+  const filteredProducts = useMemo(
+    () =>
+      includeOutOfStock
+        ? products
+        : products.filter((p) => p.inStock || p.allowBackorder),
+    [products, includeOutOfStock]
+  );
+
+  const visibleProducts = filteredProducts.slice(0, visibleCount);
   const totalAvailableCount =
-    selectedGroup === '01' && selectedSubgroup === 'todos' && initialTotalCount
-      ? Math.max(products.length, initialTotalCount)
-      : products.length;
+    selectedGroup === '01' && selectedSubgroup === 'todos'
+      ? includeOutOfStock && initialTotalCount
+        ? Math.max(filteredProducts.length, initialTotalCount)
+        : !includeOutOfStock && initialInStockCount !== undefined
+        ? Math.max(filteredProducts.length, initialInStockCount)
+        : filteredProducts.length
+      : filteredProducts.length;
 
   const handleLoadMore = async () => {
     const nextVisible = visibleCount + PAGE_INCREMENT;
@@ -83,8 +117,8 @@ export function LiveCatalogSection({
     if (
       selectedGroup === '01' &&
       selectedSubgroup === 'todos' &&
-      nextVisible >= products.length &&
-      totalAvailableCount > products.length
+      nextVisible >= filteredProducts.length &&
+      totalAvailableCount > filteredProducts.length
     ) {
       await ensureFullGroupLoaded('01');
     }
@@ -95,16 +129,19 @@ export function LiveCatalogSection({
       id="catalogo-en-vivo"
       className="scroll-mt-44 space-y-4 sm:space-y-5 pt-4 sm:pt-6 border-t border-slate-200 min-w-0 max-w-full overflow-hidden"
     >
-      <div className="flex items-end justify-between gap-2.5 sm:gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-2.5 sm:gap-3">
         <div className="min-w-0">
           <h2 className="text-base sm:text-2xl font-black text-slate-900 tracking-tight leading-tight">
             {catalogTitle}
           </h2>
           <p className="hidden sm:block text-sm text-slate-500 mt-1">{catalogSubtitle}</p>
         </div>
-        <span className="shrink-0 text-[11px] sm:text-[13px] font-bold text-slate-600 bg-white px-3 py-1 rounded-full border border-slate-100 sm:border-slate-200 shadow-2xs tabular-nums">
-          {isLoading ? 'Cargando...' : `${visibleProducts.length} de ${totalAvailableCount}`}
-        </span>
+        <div className="flex items-center gap-2 shrink-0">
+          <OutOfStockTogglePill outOfStockCount={outOfStockCount} compact />
+          <span className="shrink-0 text-[11px] sm:text-[13px] font-bold text-slate-600 bg-white px-3 py-1 rounded-full border border-slate-100 sm:border-slate-200 shadow-2xs tabular-nums">
+            {isLoading ? 'Cargando...' : `${visibleProducts.length} de ${totalAvailableCount}`}
+          </span>
+        </div>
       </div>
 
       <LiveCatalogFilterBar
@@ -123,9 +160,16 @@ export function LiveCatalogSection({
             <ProductCardSkeleton key={i} />
           ))}
         </div>
-      ) : products.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 sm:p-12 text-center text-slate-600">
-          <p className="text-sm font-semibold">No se encontraron artículos en este subgrupo.</p>
+      ) : visibleProducts.length === 0 ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-10 sm:p-12 text-center text-slate-600 space-y-3">
+          <p className="text-sm font-semibold">
+            No se encontraron artículos disponibles en este subgrupo.
+          </p>
+          {outOfStockCount > 0 && !includeOutOfStock && (
+            <div className="flex justify-center">
+              <OutOfStockTogglePill outOfStockCount={outOfStockCount} />
+            </div>
+          )}
         </div>
       ) : (
         <>

@@ -1,8 +1,15 @@
 'use client';
 
-import { Tag, PackageX, LayoutTemplate } from 'lucide-react';
+import { useState } from 'react';
+import Link from 'next/link';
+import { ArrowRight, Tag, PackageX, LayoutTemplate } from 'lucide-react';
 import { Switch } from '@/components/admin/ui';
 import { StoreConfig } from '@/types';
+import { cn } from '@/lib/utils';
+import {
+  HomeSectionLivePreview,
+  type HomePreviewSection,
+} from './HomeSectionLivePreview';
 
 interface ConfigCatalogoSectionProps {
   form: StoreConfig;
@@ -10,6 +17,17 @@ interface ConfigCatalogoSectionProps {
 }
 
 export function ConfigCatalogoSection({ form, onChange }: ConfigCatalogoSectionProps) {
+  const [activePreview, setActivePreview] = useState<HomePreviewSection>('tendencias');
+
+  const sectionCardClass = (section: HomePreviewSection, fullWidth = false) =>
+    cn(
+      'p-3.5 rounded-xl bg-slate-50 border space-y-2.5 transition-all',
+      fullWidth && 'md:col-span-2 space-y-3',
+      activePreview === section
+        ? 'border-catador-blue/60 ring-2 ring-catador-blue/15'
+        : 'border-slate-200'
+    );
+
   return (
     <section className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-5">
       {/* Regla Global de Venta Sin Stock */}
@@ -46,14 +64,24 @@ export function ConfigCatalogoSection({ form, onChange }: ConfigCatalogoSectionP
             Personalización de Secciones de la Página de Inicio
           </h2>
           <p className="text-[11px] text-slate-500">
-            Activa, oculta o cambia los títulos de cada bloque en la portada de la tienda
+            Haz clic o edita cualquier bloque para ver su vista previa en tiempo real arriba
           </p>
         </div>
       </div>
 
+      <HomeSectionLivePreview
+        form={form}
+        activeSection={activePreview}
+        onSelectSection={setActivePreview}
+      />
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* 0. Banda de Métricas / Garantías de Confianza */}
-        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 md:col-span-2 space-y-3">
+        <div
+          onClick={() => setActivePreview('confianza')}
+          onFocusCapture={() => setActivePreview('confianza')}
+          className={sectionCardClass('confianza', true)}
+        >
           <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
             <div>
               <span className="font-black text-slate-900 text-xs block">
@@ -144,7 +172,11 @@ export function ConfigCatalogoSection({ form, onChange }: ConfigCatalogoSectionP
         </div>
 
         {/* 1. Tendencias */}
-        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+        <div
+          onClick={() => setActivePreview('tendencias')}
+          onFocusCapture={() => setActivePreview('tendencias')}
+          className={sectionCardClass('tendencias')}
+        >
           <div className="flex items-center justify-between">
             <span className="font-black text-slate-900 text-xs">1. Sección Tendencias de la Semana</span>
             <Switch
@@ -169,10 +201,21 @@ export function ConfigCatalogoSection({ form, onChange }: ConfigCatalogoSectionP
             placeholder="Subtítulo de Tendencias"
             className="w-full rounded-lg border border-slate-200 bg-white p-2 text-xs text-slate-900"
           />
+          <Link
+            href="/admin/inicio?tab=trends"
+            className="inline-flex items-center gap-1 text-[11px] font-extrabold text-catador-blue hover:underline pt-0.5"
+          >
+            <span>Administrar productos en «Novedades» y pestañas</span>
+            <ArrowRight className="h-3 w-3" />
+          </Link>
         </div>
 
         {/* 2. Ofertas */}
-        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+        <div
+          onClick={() => setActivePreview('ofertas')}
+          onFocusCapture={() => setActivePreview('ofertas')}
+          className={sectionCardClass('ofertas')}
+        >
           <div className="flex items-center justify-between">
             <span className="font-black text-slate-900 text-xs">2. Sección Ofertas Destacadas</span>
             <Switch
@@ -193,7 +236,11 @@ export function ConfigCatalogoSection({ form, onChange }: ConfigCatalogoSectionP
         </div>
 
         {/* 3. Marcas Aliadas */}
-        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+        <div
+          onClick={() => setActivePreview('aliados')}
+          onFocusCapture={() => setActivePreview('aliados')}
+          className={sectionCardClass('aliados')}
+        >
           <div className="flex items-center justify-between">
             <span className="font-black text-slate-900 text-xs">3. Sección Empresas Aliadas</span>
             <Switch
@@ -217,7 +264,11 @@ export function ConfigCatalogoSection({ form, onChange }: ConfigCatalogoSectionP
         </div>
 
         {/* 4. Catálogo en Vivo */}
-        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+        <div
+          onClick={() => setActivePreview('catalogo')}
+          onFocusCapture={() => setActivePreview('catalogo')}
+          className={sectionCardClass('catalogo')}
+        >
           <div className="flex items-center gap-1.5">
             <Tag className="h-3.5 w-3.5 text-catador-blue" strokeWidth={1.5}/>
             <span className="font-black text-slate-900 text-xs">4. Encabezado del Catálogo en Vivo</span>
@@ -239,7 +290,11 @@ export function ConfigCatalogoSection({ form, onChange }: ConfigCatalogoSectionP
         </div>
 
         {/* 5. Personalización del Footer / Pie de Página */}
-        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 md:col-span-2 space-y-3">
+        <div
+          onClick={() => setActivePreview('footer')}
+          onFocusCapture={() => setActivePreview('footer')}
+          className={sectionCardClass('footer', true)}
+        >
           <div className="border-b border-slate-200/80 pb-2">
             <span className="font-black text-slate-900 text-xs block">
               5. Personalización del Pie de Página (Footer)

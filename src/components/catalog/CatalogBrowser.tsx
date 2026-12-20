@@ -5,8 +5,11 @@ import { RotateCcw } from 'lucide-react';
 import { Product } from '@/types';
 import { ProductCard } from '@/components/ecommerce/ProductCard';
 import { ProductCardSkeleton } from '@/components/ecommerce/ProductCardSkeleton';
+import { OutOfStockTogglePill } from '@/components/ecommerce/OutOfStockTogglePill';
 import { SmartVentasGroup, SmartVentasSubgroup } from '@/components/ecommerce/LiveCatalogSection';
 import { useCatalogQuery } from '@/hooks/useCatalogQuery';
+import { useIsHydrated } from '@/hooks/useIsHydrated';
+import { useUiStore } from '@/store/useUiStore';
 import { countActiveCatalogFilters, extractAvailableBrands, filterAndSortCatalogProducts, formatCatalogLabel } from '@/lib/catalogFilters';
 import { PriceRangeFilter, SortOption } from './catalogFilterTypes';
 import { CatalogSubcategoryBar } from './CatalogSubcategoryBar';
@@ -32,7 +35,11 @@ export function CatalogBrowser({
   currentSubgroup: initialSubgroup,
   initialOnlyBoxes = false,
 }: CatalogBrowserProps) {
-  const [onlyInStock, setOnlyInStock] = useState(false);
+  const hydrated = useIsHydrated();
+  const rawShowOutOfStock = useUiStore((state) => state.showOutOfStock);
+  const setShowOutOfStock = useUiStore((state) => state.setShowOutOfStock);
+  const includeOutOfStock = hydrated ? rawShowOutOfStock : false;
+
   const [onlyDeals, setOnlyDeals] = useState(false);
   const [onlyBoxes, setOnlyBoxes] = useState(initialOnlyBoxes);
   const [priceRange, setPriceRange] = useState<PriceRangeFilter>('all');
@@ -62,15 +69,25 @@ export function CatalogBrowser({
   });
 
   const filterCriteria = useMemo(
-    () => ({ onlyInStock, onlyDeals, onlyBoxes, selectedBrand, priceRange, sortBy }),
-    [onlyInStock, onlyDeals, onlyBoxes, selectedBrand, priceRange, sortBy]
+    () => ({ includeOutOfStock, onlyDeals, onlyBoxes, selectedBrand, priceRange, sortBy }),
+    [includeOutOfStock, onlyDeals, onlyBoxes, selectedBrand, priceRange, sortBy]
   );
-  const availableBrands = useMemo(() => extractAvailableBrands(products), [products]);
+  const outOfStockCount = useMemo(
+    () => products.filter((p) => !p.inStock && !p.allowBackorder).length,
+    [products]
+  );
+  const availableBrands = useMemo(
+    () =>
+      extractAvailableBrands(
+        includeOutOfStock ? products : products.filter((p) => p.inStock || p.allowBackorder)
+      ),
+    [products, includeOutOfStock]
+  );
   const processedProducts = useMemo(() => filterAndSortCatalogProducts(products, filterCriteria), [products, filterCriteria]);
   const activeFiltersCount = countActiveCatalogFilters(filterCriteria);
 
   const handleResetFilters = () => {
-    setOnlyInStock(false);
+    setShowOutOfStock(false);
     setOnlyDeals(false);
     setOnlyBoxes(false);
     setPriceRange('all');
@@ -92,14 +109,15 @@ export function CatalogBrowser({
         subgroups={subgroups}
         selectedSubgroup={activeSubgroup}
         onSelectSubgroup={selectSubgroup}
+        outOfStockCount={outOfStockCount}
         activeFiltersCount={activeFiltersCount}
         onOpenFilters={() => setIsFiltersOpen(true)}
       />
 
       <CatalogActiveFiltersBar
         totalCount={processedProducts.length}
-        onlyInStock={onlyInStock}
-        onClearInStock={() => setOnlyInStock(false)}
+        includeOutOfStock={includeOutOfStock}
+        onClearOutOfStock={() => setShowOutOfStock(false)}
         onlyDeals={onlyDeals}
         onClearDeals={() => setOnlyDeals(false)}
         onlyBoxes={onlyBoxes}
@@ -123,16 +141,21 @@ export function CatalogBrowser({
         <div className="rounded-2xl border border-slate-200 bg-white p-10 sm:p-12 text-center text-slate-600 space-y-3">
           <p className="text-sm font-bold">No se encontraron productos disponibles con estos filtros.</p>
           <p className="text-xs text-slate-500">Prueba ajustando los filtros activos o seleccionando otra subcategoría.</p>
-          {activeFiltersCount > 0 && (
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 hover:bg-slate-800 transition-colors cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
-              Restablecer filtros
-            </button>
-          )}
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            {outOfStockCount > 0 && !includeOutOfStock && (
+              <OutOfStockTogglePill outOfStockCount={outOfStockCount} />
+            )}
+            {activeFiltersCount > 0 && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
+                Restablecer filtros
+              </button>
+            )}
+          </div>
         </div>
       ) : (
         <div key={`${activeGroup}-${activeSubgroup}`} className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3.5 animate-in fade-in-50 duration-200">
@@ -175,8 +198,8 @@ export function CatalogBrowser({
         onSelectBrand={setSelectedBrand}
         priceRange={priceRange}
         onPriceRangeChange={setPriceRange}
-        onlyInStock={onlyInStock}
-        onToggleInStock={setOnlyInStock}
+        includeOutOfStock={includeOutOfStock}
+        onToggleOutOfStock={setShowOutOfStock}
         onlyDeals={onlyDeals}
         onToggleDeals={setOnlyDeals}
         onlyBoxes={onlyBoxes}

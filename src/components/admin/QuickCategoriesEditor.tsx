@@ -17,6 +17,7 @@ import {
 import { Loader2, RefreshCw, Plus } from 'lucide-react';
 import { useQuickCategoriesAdmin } from '@/hooks/useQuickCategoriesAdmin';
 import { CatalogVisualGrid } from '@/components/catalog';
+import { QuickCategoriesStrip } from '@/components/ecommerce/QuickCategoriesStrip';
 import { DeviceSimulator } from './banners/DeviceSimulator';
 import { QuickCategoryCard } from './QuickCategoryCard';
 
@@ -58,7 +59,7 @@ export function QuickCategoriesEditor({
 
   return (
     <div className="space-y-6">
-      {showWireframePreview && (
+      {showWireframePreview ? (
         <DeviceSimulator title="Vista Previa en Vivo (/catalogo)">
           {(mode) => (
             <div className="bg-[#F7F8FA] p-3 sm:p-4">
@@ -69,16 +70,22 @@ export function QuickCategoriesEditor({
             </div>
           )}
         </DeviceSimulator>
+      ) : (
+        <div className="rounded-2xl border border-slate-200 bg-[#F7F8FA] p-3.5 sm:p-4 space-y-2">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+            Vista previa de la tira rápida en portada (debajo del Hero)
+          </span>
+          <QuickCategoriesStrip categories={categories} />
+        </div>
       )}
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
         <div>
           <h2 className="text-sm font-black text-slate-900 tracking-tight">
-            Tarjetas de Categoría (<code className="text-xs font-mono">image_url</code> &amp;{' '}
-            <code className="text-xs font-mono">is_featured</code>)
+            Accesos Rápidos y Tarjetas de Categoría
           </h2>
           <p className="text-xs text-slate-500">
-            Sube imágenes al bucket <code className="font-mono">category-images</code>, marca destacadas en ancho completo o arrastra para reordenar.
+            Personaliza el ícono, foto y orden de cada departamento. Arrastra las tarjetas para cambiar su posición.
           </p>
         </div>
 

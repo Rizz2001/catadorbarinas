@@ -5,8 +5,8 @@ import { PriceRangeFilter, SortOption } from './catalogFilterTypes';
 
 interface CatalogActiveFiltersBarProps {
   totalCount: number;
-  onlyInStock: boolean;
-  onClearInStock: () => void;
+  includeOutOfStock: boolean;
+  onClearOutOfStock: () => void;
   onlyDeals: boolean;
   onClearDeals: () => void;
   onlyBoxes: boolean;
@@ -35,8 +35,8 @@ const SORT_LABELS: Record<Exclude<SortOption, 'default'>, string> = {
 
 export function CatalogActiveFiltersBar({
   totalCount,
-  onlyInStock,
-  onClearInStock,
+  includeOutOfStock,
+  onClearOutOfStock,
   onlyDeals,
   onClearDeals,
   onlyBoxes,
@@ -51,7 +51,7 @@ export function CatalogActiveFiltersBar({
 }: CatalogActiveFiltersBarProps) {
   const chips: Array<{ key: string; label: string; onRemove: () => void }> = [];
 
-  if (onlyInStock) chips.push({ key: 'stock', label: 'Solo disponibles', onRemove: onClearInStock });
+  if (includeOutOfStock) chips.push({ key: 'stock', label: 'Incluye agotados', onRemove: onClearOutOfStock });
   if (onlyDeals) chips.push({ key: 'deals', label: 'En oferta', onRemove: onClearDeals });
   if (onlyBoxes) chips.push({ key: 'boxes', label: 'Por caja', onRemove: onClearBoxes });
   if (selectedBrand !== 'all') chips.push({ key: 'brand', label: selectedBrand, onRemove: onClearBrand });

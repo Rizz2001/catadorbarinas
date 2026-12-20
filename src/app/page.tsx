@@ -161,6 +161,7 @@ export default async function HomePage() {
         initialSubgroups={initialSubgroups}
         initialProducts={leanInitialProducts}
         initialTotalCount={allProducts.length}
+        initialInStockCount={allProducts.filter((p) => p.inStock || p.allowBackorder).length}
         customTitle={storeConfig?.catalogo_titulo}
         customSubtitle={storeConfig?.catalogo_subtitulo}
       />

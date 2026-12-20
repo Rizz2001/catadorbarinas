@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus, Save } from 'lucide-react';
+import { ChevronRight, Plus, Save } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
 import { BentoCardNode, StoreConfig } from '@/types';
 import { useStoreConfigStore } from '@/store/useStoreConfigStore';
+import { DynamicLucideIcon } from '@/components/ui';
+import { cn } from '@/lib/utils';
 import { BentoCardEditorRow } from './BentoCardEditorRow';
 
 interface BentoCardsManagerProps {
@@ -72,10 +74,10 @@ export function BentoCardsManager({
       }));
       const saved = await useStoreConfigStore.getState().updateConfig({ bento_cards: normalized });
       onConfigSaved(saved);
-      showToast({ body: 'Tarjetas Bento (JSONB) guardadas y sincronizadas.' });
+      showToast({ body: 'Tarjetas destacadas guardadas y publicadas en portada.' });
     } catch (err) {
       showToast({
-        body: err instanceof Error ? err.message : 'Error guardando Tarjetas Bento.',
+        body: err instanceof Error ? err.message : 'Error guardando tarjetas destacadas.',
       });
     } finally {
       setSaving(false);
@@ -87,10 +89,10 @@ export function BentoCardsManager({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
         <div>
           <h2 className="text-sm font-black text-slate-900 tracking-tight">
-            Tarjetas Bento del Hero (JSONB: <code className="text-xs font-mono">bento_cards</code>)
+            Tarjetas Destacadas bajo el Banner Principal
           </h2>
           <p className="text-xs text-slate-500">
-            Agrega, edita o reordena los nodos modulares que flotan al pie del Hero en portada.
+            Son los 4 recuadros blancos que flotan al pie del Hero. Haz clic en cualquiera de la vista previa para editarlo.
           </p>
         </div>
 
@@ -101,16 +103,55 @@ export function BentoCardsManager({
             className="min-h-[38px] px-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-800 inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={2} />
-            <span>Agregar Bento</span>
+            <span>Agregar Tarjeta</span>
           </button>
 
           <Button
             onClick={handleSave}
             isLoading={saving}
             variant="primary"
-            label="Guardar Bento"
+            label="Guardar Tarjetas"
             icon={<Save className="h-4 w-4" strokeWidth={1.5} />}
           />
+        </div>
+      </div>
+
+      {/* Vista previa interactiva de las tarjetas sobre el borde Navy del Hero */}
+      <div className="rounded-2xl bg-[#001754] pt-4 px-3 pb-3 space-y-2">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-[#EB9C53] block">
+          Vista previa en portada (clic en una tarjeta para editar)
+        </span>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+          {cards.map((card, idx) => (
+            <button
+              key={card.id}
+              type="button"
+              onClick={() => setExpandedIndex(idx)}
+              className={cn(
+                'rounded-xl bg-white p-3 text-left transition-all cursor-pointer border-2 flex flex-col justify-between min-h-[82px]',
+                card.active === false && 'opacity-50',
+                expandedIndex === idx
+                  ? 'border-[#EB9C53] ring-2 ring-[#EB9C53]/30'
+                  : 'border-transparent hover:border-slate-300'
+              )}
+            >
+              <div className="flex items-start justify-between gap-1.5">
+                <span className="text-xs font-black text-slate-900 leading-tight line-clamp-2">
+                  {card.title || `Tarjeta #${idx + 1}`}
+                  {card.titleLineBreak && <span className="block">{card.titleLineBreak}</span>}
+                </span>
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0F172A] text-white">
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-1 pt-2 text-[10px] text-slate-500">
+                <span className="truncate">{card.subtitle || card.href}</span>
+                {card.icon && (
+                  <DynamicLucideIcon name={card.icon} fallback="Tag" className="h-3.5 w-3.5 text-[#0F172A] shrink-0" />
+                )}
+              </div>
+            </button>
+          ))}
         </div>
       </div>
 

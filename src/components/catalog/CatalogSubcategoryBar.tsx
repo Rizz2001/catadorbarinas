@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react';
 import { SmartVentasSubgroup } from '@/components/ecommerce/LiveCatalogSection';
+import { OutOfStockTogglePill } from '@/components/ecommerce/OutOfStockTogglePill';
 import { formatCatalogLabel, isAllSubgroup } from '@/lib/catalogFilters';
 
 interface CatalogSubcategoryBarProps {
   subgroups: SmartVentasSubgroup[];
   selectedSubgroup: string;
   onSelectSubgroup: (cod: string) => void;
+  outOfStockCount: number;
   activeFiltersCount: number;
   onOpenFilters: () => void;
 }
@@ -17,6 +19,7 @@ export function CatalogSubcategoryBar({
   subgroups,
   selectedSubgroup,
   onSelectSubgroup,
+  outOfStockCount,
   activeFiltersCount,
   onOpenFilters,
 }: CatalogSubcategoryBarProps) {
@@ -150,7 +153,8 @@ export function CatalogSubcategoryBar({
           )}
         </div>
 
-        <div className="shrink-0 pl-2 border-l border-slate-200/90">
+        <div className="shrink-0 pl-2 border-l border-slate-200/90 flex items-center gap-1.5">
+          <OutOfStockTogglePill outOfStockCount={outOfStockCount} className="hidden sm:inline-flex" />
           <button
             type="button"
             onClick={onOpenFilters}
@@ -171,6 +175,15 @@ export function CatalogSubcategoryBar({
           </button>
         </div>
       </div>
+
+      {outOfStockCount > 0 && (
+        <div className="sm:hidden pb-2 flex items-center justify-between gap-2">
+          <span className="text-[11px] font-medium text-slate-500">
+            Solo productos disponibles en stock
+          </span>
+          <OutOfStockTogglePill outOfStockCount={outOfStockCount} compact />
+        </div>
+      )}
     </div>
   );
 }

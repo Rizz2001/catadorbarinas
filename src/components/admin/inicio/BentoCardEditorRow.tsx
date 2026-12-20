@@ -6,10 +6,10 @@ import { BentoCardKind, BentoCardNode } from '@/types';
 import { LucideIconField } from '../LucideIconField';
 
 const CARD_KIND_OPTIONS: Array<{ value: BentoCardKind; label: string }> = [
-  { value: 'link_card', label: 'Enlace Comercial / Píldora' },
-  { value: 'offers_countdown', label: 'Ofertas + Contador Regresivo' },
-  { value: 'delivery_action', label: 'Acción Delivery GPS' },
-  { value: 'featured_product', label: 'Producto Destacado (Auto)' },
+  { value: 'link_card', label: 'Tarjeta con enlace y etiqueta' },
+  { value: 'offers_countdown', label: 'Tarjeta de Ofertas con reloj' },
+  { value: 'delivery_action', label: 'Botón de Delivery GPS' },
+  { value: 'featured_product', label: 'Carrusel de producto destacado (automático)' },
 ];
 
 interface BentoCardEditorRowProps {
@@ -102,7 +102,7 @@ export function BentoCardEditorRow({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
           <div className="sm:col-span-2">
             <label className="block text-[11px] font-bold text-slate-700 mb-1">
-              Tipo de Nodo Bento *
+              ¿Qué hace esta tarjeta? *
             </label>
             <select
               value={card.kind}
@@ -118,7 +118,7 @@ export function BentoCardEditorRow({
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">Título *</label>
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">Título visible *</label>
             <input
               type="text"
               value={card.title}
@@ -130,7 +130,7 @@ export function BentoCardEditorRow({
 
           <div>
             <label className="block text-[11px] font-bold text-slate-700 mb-1">
-              Subtítulo / Línea 2
+              Texto secundario (debajo del título)
             </label>
             <input
               type="text"
@@ -152,12 +152,14 @@ export function BentoCardEditorRow({
           />
 
           <div>
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">URL / Enlace *</label>
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+              ¿A qué página lleva al hacer clic? *
+            </label>
             <input
               type="text"
               value={card.href}
               onChange={(e) => onChange({ href: e.target.value })}
-              placeholder="/catalogo?caja=1"
+              placeholder="/catalogo/01?caja=1"
               className="w-full h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-mono text-slate-900"
             />
           </div>

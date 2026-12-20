@@ -7,6 +7,8 @@ import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
 import { StoreConfig, TrustBadgeNode } from '@/types';
 import { useStoreConfigStore } from '@/store/useStoreConfigStore';
+import { DynamicLucideIcon } from '@/components/ui';
+import { cn } from '@/lib/utils';
 import { TrustBadgeEditorRow } from './TrustBadgeEditorRow';
 
 interface TrustBadgesManagerProps {
@@ -69,10 +71,10 @@ export function TrustBadgesManager({
         metricas_confianza: normalized,
       });
       onConfigSaved(saved);
-      showToast({ body: 'Barra de Confianza (JSONB) guardada y publicada.' });
+      showToast({ body: 'Pilares de confianza guardados y publicados en portada.' });
     } catch (err) {
       showToast({
-        body: err instanceof Error ? err.message : 'Error guardando Barra de Confianza.',
+        body: err instanceof Error ? err.message : 'Error guardando pilares de confianza.',
       });
     } finally {
       setSaving(false);
@@ -84,10 +86,10 @@ export function TrustBadgesManager({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
         <div>
           <h2 className="text-sm font-black text-slate-900 tracking-tight">
-            Barra de Confianza (JSONB: <code className="text-xs font-mono">metricas_confianza</code>)
+            Barra de Garantías de la Tienda (4 Pilares)
           </h2>
           <p className="text-xs text-slate-500">
-            Administra los pilares operativos con icono dinámico Lucide y enlace opcional.
+            Muestra a tus clientes tus tiempos de entrega, tasa BCV, stock y métodos de pago.
           </p>
         </div>
 
@@ -105,16 +107,50 @@ export function TrustBadgesManager({
             className="min-h-[38px] px-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-800 inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={2} />
-            <span>Agregar Bloque</span>
+            <span>Agregar Pilar</span>
           </button>
 
           <Button
             onClick={handleSave}
             isLoading={saving}
             variant="primary"
-            label="Guardar Confianza"
+            label="Guardar Garantías"
             icon={<Save className="h-4 w-4" strokeWidth={1.5} />}
           />
+        </div>
+      </div>
+
+      {/* Vista previa interactiva de la Barra de Garantías */}
+      <div className={cn('rounded-2xl border border-slate-200 bg-[#F7F8FA] p-3 space-y-2', !active && 'opacity-50')}>
+        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+          Vista previa en portada (clic en un pilar para editar)
+        </span>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+          {badges.map((badge, idx) => (
+            <button
+              key={badge.id || idx}
+              type="button"
+              onClick={() => setExpandedIndex(idx)}
+              className={cn(
+                'rounded-xl bg-white p-2.5 text-left border-2 transition-all cursor-pointer flex items-start gap-2',
+                expandedIndex === idx
+                  ? 'border-[#0F172A] ring-2 ring-[#0F172A]/10'
+                  : 'border-slate-200/80 hover:border-slate-300'
+              )}
+            >
+              <div className="h-7 w-7 rounded-lg bg-[#FEF3C7] border border-[#EB9C53]/60 flex items-center justify-center text-[#0F172A] shrink-0">
+                <DynamicLucideIcon name={badge.icon} fallback="ShieldCheck" className="h-3.5 w-3.5" />
+              </div>
+              <div className="min-w-0">
+                <span className="text-[9px] font-black uppercase text-[#8B3E03] block truncate">
+                  {badge.figura || `Pilar #${idx + 1}`}
+                </span>
+                <span className="text-[11px] font-black text-slate-900 block truncate">
+                  {badge.titulo || 'Título'}
+                </span>
+              </div>
+            </button>
+          ))}
         </div>
       </div>
 

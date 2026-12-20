@@ -24,8 +24,8 @@ interface CatalogFiltersDrawerProps {
   onSelectBrand: (brand: string) => void;
   priceRange: PriceRangeFilter;
   onPriceRangeChange: (range: PriceRangeFilter) => void;
-  onlyInStock: boolean;
-  onToggleInStock: (val: boolean) => void;
+  includeOutOfStock: boolean;
+  onToggleOutOfStock: (val: boolean) => void;
   onlyDeals: boolean;
   onToggleDeals: (val: boolean) => void;
   onlyBoxes: boolean;
@@ -52,8 +52,8 @@ export function CatalogFiltersDrawer({
   onSelectBrand,
   priceRange,
   onPriceRangeChange,
-  onlyInStock,
-  onToggleInStock,
+  includeOutOfStock,
+  onToggleOutOfStock,
   onlyDeals,
   onToggleDeals,
   onlyBoxes,
@@ -145,8 +145,8 @@ export function CatalogFiltersDrawer({
               onSelectBrand={onSelectBrand}
               priceRange={priceRange}
               onPriceRangeChange={onPriceRangeChange}
-              onlyInStock={onlyInStock}
-              onToggleInStock={onToggleInStock}
+              includeOutOfStock={includeOutOfStock}
+              onToggleOutOfStock={onToggleOutOfStock}
               onlyDeals={onlyDeals}
               onToggleDeals={onToggleDeals}
               onlyBoxes={onlyBoxes}

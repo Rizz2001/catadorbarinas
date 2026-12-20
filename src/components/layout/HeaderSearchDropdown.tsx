@@ -7,6 +7,9 @@ import { ArrowRight, Check, Plus } from 'lucide-react';
 import { Product } from '@/types';
 import { formatPrices } from '@/lib/currency';
 import { getDefaultPurchaseMode, getEffectivePriceUsd } from '@/lib/inventory';
+import { useUiStore } from '@/store/useUiStore';
+import { useIsHydrated } from '@/hooks/useIsHydrated';
+import { OutOfStockTogglePill } from '@/components/ecommerce/OutOfStockTogglePill';
 import { IMAGE_FALLBACKS } from '@/constants/config';
 import { cn } from '@/lib/utils';
 
@@ -33,22 +36,43 @@ export function HeaderSearchDropdown({
   onAddProduct,
   onViewAll,
 }: HeaderSearchDropdownProps) {
+  const hydrated = useIsHydrated();
+  const rawShowOutOfStock = useUiStore((state) => state.showOutOfStock);
+  const showOutOfStock = hydrated ? rawShowOutOfStock : false;
+
+  const outOfStockCount = results.filter((p) => !p.inStock && !p.allowBackorder).length;
+  const visibleResults = showOutOfStock
+    ? results
+    : results.filter((p) => p.inStock || p.allowBackorder);
+
   return (
     <div className="absolute top-full left-0 right-0 mt-2 rounded-2xl bg-white border border-slate-200 shadow-xl overflow-hidden z-50 animate-in fade-in slide-in-from-top-1 duration-150 max-h-[70vh] flex flex-col">
-      <div className="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between text-xs font-bold text-slate-700 bg-[#F7F8FA] shrink-0 tabular-nums">
+      <div className="px-4 py-2 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-700 bg-[#F7F8FA] shrink-0 tabular-nums">
         <span className="truncate pr-2">Resultados para &quot;{term}&quot;</span>
-        <span className="text-xs text-slate-600 font-bold shrink-0">
-          {totalMatches} encontrados
-        </span>
+        <div className="flex items-center gap-2 shrink-0">
+          <OutOfStockTogglePill outOfStockCount={outOfStockCount} compact />
+          <span className="text-xs text-slate-600 font-bold shrink-0">
+            {showOutOfStock ? totalMatches : visibleResults.length} mostrados
+          </span>
+        </div>
       </div>
 
       <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 flex-1">
-        {results.length === 0 ? (
-          <div className="p-6 text-center text-[13px] text-slate-600 font-medium">
-            No se encontraron productos coincidentes.
+        {visibleResults.length === 0 ? (
+          <div className="p-6 text-center text-[13px] text-slate-600 font-medium space-y-2.5">
+            <p>
+              {outOfStockCount > 0 && !showOutOfStock
+                ? 'Hay coincidencias, pero están agotadas en este momento.'
+                : 'No se encontraron productos coincidentes.'}
+            </p>
+            {outOfStockCount > 0 && !showOutOfStock && (
+              <div className="flex justify-center">
+                <OutOfStockTogglePill outOfStockCount={outOfStockCount} compact />
+              </div>
+            )}
           </div>
         ) : (
-          results.map((product) => {
+          visibleResults.map((product) => {
             const effectiveUsd = getEffectivePriceUsd(product, getDefaultPurchaseMode(product));
             const prices = formatPrices(effectiveUsd, bcvRate);
             const rawImg = product.images?.[0];
@@ -132,7 +156,7 @@ export function HeaderSearchDropdown({
         )}
       </div>
 
-      {results.length > 0 && (
+      {visibleResults.length > 0 && (
         <div className="p-2.5 bg-[#F7F8FA] border-t border-slate-200 text-center shrink-0">
           <button
             type="button"

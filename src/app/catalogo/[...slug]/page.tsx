@@ -94,6 +94,7 @@ export default async function CatalogoGroupPage({
 
   const groupLabel = formatCatalogLabel(activeGroup?.Nombre) || 'Catálogo';
   const subLabel = activeSub ? formatCatalogLabel(activeSub.Nombre) : undefined;
+  const availableCount = products.filter((p) => p.inStock || p.allowBackorder).length;
   const headingTitle = subLabel || groupLabel;
   const mobileBackHref = activeSub && activeGroup ? `/catalogo/${activeGroup.CodGrupo}` : '/catalogo';
   const mobileBackLabel = activeSub ? groupLabel : 'Catálogo';
@@ -156,7 +157,7 @@ export default async function CatalogoGroupPage({
             {headingTitle}
           </h1>
           <span className="shrink-0 text-xs sm:text-sm font-medium text-slate-500 tabular-nums">
-            {products.length} {products.length === 1 ? 'producto' : 'productos'}
+            {availableCount} {availableCount === 1 ? 'producto disponible' : 'productos disponibles'}
           </span>
         </div>
       </div>

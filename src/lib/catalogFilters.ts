@@ -6,7 +6,7 @@ import {
 } from '@/components/catalog/catalogFilterTypes';
 
 export interface CatalogFilterCriteria {
-  onlyInStock: boolean;
+  includeOutOfStock: boolean;
   onlyDeals: boolean;
   onlyBoxes: boolean;
   selectedBrand: string;
@@ -28,10 +28,12 @@ export function extractAvailableBrands(products: Product[]): BrandFilterOption[]
 
 export function filterAndSortCatalogProducts(
   products: Product[],
-  { onlyInStock, onlyDeals, onlyBoxes, selectedBrand, priceRange, sortBy }: CatalogFilterCriteria
+  { includeOutOfStock, onlyDeals, onlyBoxes, selectedBrand, priceRange, sortBy }: CatalogFilterCriteria
 ): Product[] {
   let result = [...products];
-  if (onlyInStock) result = result.filter((p) => p.inStock);
+  if (!includeOutOfStock) {
+    result = result.filter((p) => p.inStock || p.allowBackorder);
+  }
   if (onlyDeals) {
     result = result.filter(
       (p) => (p.discountPercentage && p.discountPercentage > 0) || (p.originalPriceUsd && p.originalPriceUsd > p.priceUsd)
@@ -66,7 +68,7 @@ export function isAllSubgroup(raw?: string | null): boolean {
 
 export function countActiveCatalogFilters(c: CatalogFilterCriteria): number {
   return (
-    Number(c.onlyInStock) +
+    Number(c.includeOutOfStock) +
     Number(c.onlyDeals) +
     Number(c.onlyBoxes) +
     Number(c.priceRange !== 'all') +

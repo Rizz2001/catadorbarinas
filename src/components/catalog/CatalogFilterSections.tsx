@@ -23,8 +23,8 @@ interface CatalogFilterSectionsProps {
   onSelectBrand: (brand: string) => void;
   priceRange: PriceRangeFilter;
   onPriceRangeChange: (range: PriceRangeFilter) => void;
-  onlyInStock: boolean;
-  onToggleInStock: (val: boolean) => void;
+  includeOutOfStock: boolean;
+  onToggleOutOfStock: (val: boolean) => void;
   onlyDeals: boolean;
   onToggleDeals: (val: boolean) => void;
   onlyBoxes: boolean;
@@ -59,8 +59,8 @@ export function CatalogFilterSections({
   onSelectBrand,
   priceRange,
   onPriceRangeChange,
-  onlyInStock,
-  onToggleInStock,
+  includeOutOfStock,
+  onToggleOutOfStock,
   onlyDeals,
   onToggleDeals,
   onlyBoxes,
@@ -69,7 +69,7 @@ export function CatalogFilterSections({
   onSortChange,
 }: CatalogFilterSectionsProps) {
   const toggles = [
-    { label: 'Solo en Stock', active: onlyInStock, toggle: () => onToggleInStock(!onlyInStock) },
+    { label: 'Mostrar agotados', active: includeOutOfStock, toggle: () => onToggleOutOfStock(!includeOutOfStock) },
     { label: 'Solo Ofertas', active: onlyDeals, toggle: () => onToggleDeals(!onlyDeals) },
     { label: 'Disponible por Caja', active: onlyBoxes, toggle: () => onToggleBoxes(!onlyBoxes) },
   ];

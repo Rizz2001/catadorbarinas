@@ -15,3 +15,4 @@ export * from './TrustValueBar';
 export * from './AlliedBrandsSection';
 export * from './FaqAccordion';
 export * from './HomeLocalSeoSection';
+export * from './OutOfStockTogglePill';

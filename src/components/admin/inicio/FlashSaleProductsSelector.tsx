@@ -100,10 +100,10 @@ export function FlashSaleProductsSelector() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
         <div>
           <h2 className="text-sm font-black text-slate-900 tracking-tight">
-            Productos en Oferta (<code className="text-xs font-mono">productos_config_cms</code>)
+            Productos en Ofertas del Día
           </h2>
           <p className="text-xs text-slate-500">
-            Activa artículos del inventario real en tiempo real y define precio especial de oferta.
+            Elige qué productos del inventario aparecen en esta sección y opcionalmente fija su precio promocional.
           </p>
         </div>
 

@@ -4,6 +4,7 @@ import { FlashSaleCampaign, Product } from '@/types';
 import { ProductCard } from './ProductCard';
 import { useCountdown } from '@/hooks/useCountdown';
 import { useIsHydrated } from '@/hooks/useIsHydrated';
+import { useUiStore } from '@/store/useUiStore';
 
 interface FeaturedDealsBoxProps {
   products: Product[];
@@ -12,9 +13,15 @@ interface FeaturedDealsBoxProps {
 
 export function FeaturedDealsBox({ products, campaign }: FeaturedDealsBoxProps) {
   const isMounted = useIsHydrated();
+  const rawShowOutOfStock = useUiStore((state) => state.showOutOfStock);
+  const includeOutOfStock = isMounted ? rawShowOutOfStock : false;
   const timeLeft = useCountdown(campaign.endsAt);
 
-  if (!campaign.active || !products || products.length === 0) return null;
+  const visibleDeals = includeOutOfStock
+    ? products
+    : products.filter((p) => p.inStock || p.allowBackorder);
+
+  if (!campaign.active || !visibleDeals || visibleDeals.length === 0) return null;
 
   return (
     <section className="rounded-2xl sm:rounded-3xl border border-slate-100 sm:border-slate-200/90 bg-white p-3.5 sm:p-6 shadow-sm min-w-0 max-w-full overflow-hidden">
@@ -65,7 +72,7 @@ export function FeaturedDealsBox({ products, campaign }: FeaturedDealsBoxProps) 
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {products.slice(0, campaign.maxItems || 4).map((product) => (
+        {visibleDeals.slice(0, campaign.maxItems || 4).map((product) => (
           <ProductCard key={product.id} product={product} />
         ))}
       </div>

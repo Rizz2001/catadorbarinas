@@ -57,6 +57,7 @@ export default async function BuscarPage({ searchParams }: SearchPageProps) {
     fetchGruposInv(),
     grupo ? fetchSubgruposInv(grupo) : Promise.resolve([]),
   ]);
+  const availableCount = products.filter((p) => p.inStock || p.allowBackorder).length;
 
   return (
     <main className="container mx-auto max-w-7xl px-4 py-6 md:py-8 space-y-6">
@@ -84,7 +85,7 @@ export default async function BuscarPage({ searchParams }: SearchPageProps) {
               {term ? `Resultados para: "${term}"` : 'Buscador de Productos'}
             </h1>
             <p className="text-[13px] text-slate-600 tabular-nums">
-              {products.length} {products.length === 1 ? 'producto encontrado' : 'productos encontrados'} en tiempo real en EL CATADOR. Barinas
+              {availableCount} {availableCount === 1 ? 'producto disponible' : 'productos disponibles'} en tiempo real en EL CATADOR. Barinas
             </p>
           </div>
         </div>
