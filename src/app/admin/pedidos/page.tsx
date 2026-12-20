@@ -181,7 +181,7 @@ export default function AdminPedidosCommandCenterPage() {
       )}
 
       <div className="grid grid-cols-1 xl:grid-cols-[310px_minmax(0,1fr)] 2xl:grid-cols-[320px_minmax(0,1fr)_340px] gap-4 items-start">
-        <div className={cn('min-w-0 xl:sticky xl:top-4', !mobileViewOpen || !selectedOrder ? 'block' : 'hidden xl:block')}>
+        <div className={cn('min-w-0 xl:row-span-2 xl:sticky xl:top-4', !mobileViewOpen || !selectedOrder ? 'block' : 'hidden xl:block')}>
           <AdminOrderQueue
             orders={orders}
             selectedOrderId={selectedOrder?.id || null}
@@ -198,26 +198,38 @@ export default function AdminPedidosCommandCenterPage() {
           />
         </div>
 
-        <div className={cn('min-w-0 space-y-3', mobileViewOpen && selectedOrder ? 'block' : 'hidden xl:block')}>
-          {selectedOrder && (
-            <div className="hidden xl:block 2xl:hidden">
-              <SegmentedControl layout="fill" label={`Vista de orden #${selectedOrder.numero_orden}`} value={activeWorkspaceTab} onChange={handleWorkspaceTabChange}>
-                <SegmentedControlItem value="detalle" label="Detalle y Despacho" icon={<FileText className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />} />
-                <SegmentedControlItem value="chat" label="Chat en Vivo" icon={<span className="inline-flex items-center gap-1"><MessageSquare className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />{unreadCount > 0 && <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-black text-white">{unreadCount}</span>}</span>} />
-              </SegmentedControl>
-            </div>
+        {selectedOrder && (
+          <div className="hidden xl:block 2xl:hidden xl:col-start-2">
+            <SegmentedControl layout="fill" label={`Vista de orden #${selectedOrder.numero_orden}`} value={activeWorkspaceTab} onChange={handleWorkspaceTabChange}>
+              <SegmentedControlItem value="detalle" label="Detalle y Despacho" icon={<FileText className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />} />
+              <SegmentedControlItem value="chat" label="Chat en Vivo" icon={<span className="inline-flex items-center gap-1"><MessageSquare className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />{unreadCount > 0 && <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-black text-white">{unreadCount}</span>}</span>} />
+            </SegmentedControl>
+          </div>
+        )}
+
+        <div
+          className={cn(
+            'min-w-0 xl:col-start-2',
+            mobileViewOpen && selectedOrder && activeWorkspaceTab === 'detalle'
+              ? 'block'
+              : activeWorkspaceTab === 'detalle'
+              ? 'hidden xl:block'
+              : 'hidden 2xl:block'
           )}
-
-          <div className={cn(activeWorkspaceTab === 'detalle' ? 'block' : 'hidden 2xl:block')}>
-            <AdminOrderDetail order={selectedOrder} onUpdateStatus={handleUpdateStatus} onDeleteOrder={handleDeleteOrder} isUpdating={isUpdating} />
-          </div>
-
-          <div className={cn('2xl:hidden', activeWorkspaceTab === 'chat' ? 'block' : 'hidden')}>
-            <AdminOrderChatPanel order={selectedOrder} quickReplies={ADMIN_QUICK_REPLIES} />
-          </div>
+        >
+          <AdminOrderDetail order={selectedOrder} onUpdateStatus={handleUpdateStatus} onDeleteOrder={handleDeleteOrder} isUpdating={isUpdating} />
         </div>
 
-        <div className="hidden 2xl:block min-w-0 2xl:sticky 2xl:top-4">
+        <div
+          className={cn(
+            'min-w-0 xl:col-start-2 2xl:col-start-3 2xl:row-start-1 2xl:row-span-2 2xl:sticky 2xl:top-4',
+            mobileViewOpen && selectedOrder && activeWorkspaceTab === 'chat'
+              ? 'block'
+              : activeWorkspaceTab === 'chat'
+              ? 'hidden xl:block'
+              : 'hidden 2xl:block'
+          )}
+        >
           <AdminOrderChatPanel order={selectedOrder} quickReplies={ADMIN_QUICK_REPLIES} />
         </div>
       </div>

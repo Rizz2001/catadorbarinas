@@ -64,6 +64,13 @@ export function useOrderChat({
     }, 0);
 
     const channelName = `pedido-chat-${pedidoId}`;
+    const existingChannel = supabase
+      .getChannels()
+      .find((ch: { topic?: string }) => ch.topic === `realtime:${channelName}`);
+    if (existingChannel) {
+      supabase.removeChannel(existingChannel);
+    }
+
     const channel = supabase.channel(channelName, {
       config: { broadcast: { self: false } },
     });
