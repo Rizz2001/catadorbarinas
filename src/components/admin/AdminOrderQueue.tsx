@@ -89,9 +89,9 @@ export function AdminOrderQueue({
     const q = searchTerm.trim().toLowerCase();
     const matchSearch =
       !q ||
-      o.numero_orden.toLowerCase().includes(q) ||
-      o.cliente_nombre.toLowerCase().includes(q) ||
-      o.cliente_telefono.includes(searchTerm.trim()) ||
+      (o.numero_orden || '').toLowerCase().includes(q) ||
+      (o.cliente_nombre || '').toLowerCase().includes(q) ||
+      (o.cliente_telefono || '').includes(searchTerm.trim()) ||
       Boolean(o.cliente_cedula && o.cliente_cedula.toLowerCase().includes(q));
 
     return matchStatus && matchSearch;

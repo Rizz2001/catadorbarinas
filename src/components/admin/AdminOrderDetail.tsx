@@ -47,7 +47,8 @@ export function AdminOrderDetail({
     }
   };
 
-  const cleanPhone = order.cliente_telefono.replace(/\D/g, '');
+  const cleanPhone = (order.cliente_telefono || '').replace(/\D/g, '');
+  const orderItems = Array.isArray(order.items) ? order.items : [];
   const waUrl = cleanPhone.length >= 10 ? `https://wa.me/58${cleanPhone.slice(-10)}` : null;
   const mapsUrl =
     order.latitud_entrega && order.longitud_entrega
@@ -123,10 +124,10 @@ export function AdminOrderDetail({
         {/* 2. Artículos para facturación en caja */}
         <div className="space-y-2">
           <span className="font-extrabold text-slate-900 text-xs block">
-            Artículos para Facturación en Caja ({order.items.length})
+            Artículos para Facturación en Caja ({orderItems.length})
           </span>
           <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden bg-white">
-            {order.items.map((it) => (
+            {orderItems.map((it) => (
               <div key={it.id} className="p-3 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="relative h-11 w-11 rounded-lg bg-slate-50 border shrink-0 overflow-hidden">
@@ -212,7 +213,7 @@ export function AdminOrderDetail({
             </div>
             <div className="rounded-lg bg-white border border-slate-200/80 p-2">
               <span className="text-slate-500 block">Tasa BCV</span>
-              <strong className="text-amber-700 text-xs">Bs. {order.tasa_bcv.toFixed(2)}</strong>
+              <strong className="text-amber-700 text-xs">Bs. {Number(order.tasa_bcv || 0).toFixed(2)}</strong>
             </div>
           </div>
         </div>

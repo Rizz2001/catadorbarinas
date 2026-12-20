@@ -59,7 +59,7 @@ export function AdminOrderPaymentProofSection({
             <span className="font-extrabold text-slate-900 text-xs">
               Pago:{' '}
               <strong className="text-catador-blue">
-                {order.pago.metodo_pago.replaceAll('_', ' ').toUpperCase()}
+                {(order.pago.metodo_pago || 'pago_movil').replaceAll('_', ' ').toUpperCase()}
               </strong>
             </span>
             <Badge
