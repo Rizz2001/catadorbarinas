@@ -59,8 +59,8 @@ export function AdminSidebar() {
       <div className="p-4 space-y-5 overflow-y-auto flex-1">
         <div className="flex items-center justify-between pb-4 border-b border-white/10">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="relative h-9 w-10 rounded-lg bg-white p-1 shrink-0 overflow-hidden shadow-xs">
-              <Image src={logoUrl} alt={OFFICIAL_LOGO_ALT} fill sizes="40px" className="object-contain" />
+            <div className="relative h-9 w-14 rounded-lg bg-white shrink-0 overflow-hidden shadow-xs">
+              <Image src={logoUrl} alt={OFFICIAL_LOGO_ALT} fill sizes="56px" className="object-contain p-1" />
             </div>
             <div className="min-w-0">
               <h2 className="text-sm font-bold text-white tracking-tight leading-none truncate">
@@ -152,8 +152,8 @@ export function AdminSidebar() {
     <>
       <div className="md:hidden bg-[#0F172A] text-white px-4 py-2.5 border-b border-white/10 flex items-center justify-between sticky top-0 z-30">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="relative h-8 w-9 rounded-lg bg-white p-0.5 shrink-0 overflow-hidden">
-            <Image src={logoUrl} alt={OFFICIAL_LOGO_ALT} fill sizes="36px" className="object-contain" />
+          <div className="relative h-8 w-12 rounded-lg bg-white shrink-0 overflow-hidden">
+            <Image src={logoUrl} alt={OFFICIAL_LOGO_ALT} fill sizes="48px" className="object-contain p-0.5" />
           </div>
           <div className="min-w-0">
             <span className="text-xs font-bold tracking-tight block text-white leading-none truncate">

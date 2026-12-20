@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import Image from 'next/image';
-import { Trash2, ExternalLink, Barcode, Tag, RefreshCw, Loader2, Package } from 'lucide-react';
+import { Trash2, ExternalLink, Barcode, Tag, RefreshCw, Loader2, Package, ImageOff } from 'lucide-react';
 import { ProductImageMapping } from '@/types';
 
 interface ProductImageCardProps {
@@ -25,6 +25,8 @@ export function ProductImageCard({
   isReplacing = false,
 }: ProductImageCardProps) {
   const replaceInputRef = useRef<HTMLInputElement>(null);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const hasImgError = failedUrl === item.imagen_url;
 
   const handleReplaceFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -60,13 +62,21 @@ export function ProductImageCard({
 
         {/* Imagen WebP */}
         <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-slate-50 border border-slate-100 flex items-center justify-center">
-          <Image
-            src={item.imagen_url}
-            alt={item.nombre_articulo || item.codigo_articulo}
-            fill
-            className="object-contain p-2 group-hover:scale-105 transition-transform duration-300"
-            sizes="(max-width: 768px) 50vw, 20vw"
-          />
+          {hasImgError ? (
+            <div className="flex flex-col items-center justify-center gap-1.5 p-3 text-center text-slate-400">
+              <ImageOff className="h-6 w-6 text-amber-500" strokeWidth={1.5} />
+              <span className="text-[11px] font-semibold text-slate-500">Imagen no accesible</span>
+            </div>
+          ) : (
+            <Image
+              src={item.imagen_url}
+              alt={item.nombre_articulo || item.codigo_articulo}
+              fill
+              className="object-contain p-2 group-hover:scale-105 transition-transform duration-300"
+              sizes="(max-width: 768px) 50vw, 20vw"
+              onError={() => setFailedUrl(item.imagen_url)}
+            />
+          )}
           <span className="absolute top-2 right-2 rounded-md bg-slate-900/80 backdrop-blur-xs text-[9px] font-black text-white px-1.5 py-0.5 uppercase tracking-wider">
             {item.formato || 'webp'}
           </span>
