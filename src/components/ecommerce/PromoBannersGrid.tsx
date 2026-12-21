@@ -1,7 +1,11 @@
+'use client';
+
+import { useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ChevronRight } from 'lucide-react';
 import { Banner } from '@/types';
+import { MobileScrollDots } from '@/components/ui';
 import { buildPromoScrimGradient, resolveBannerImageVisual } from '@/lib/hero-config';
 
 interface PromoBannersGridProps {
@@ -9,6 +13,7 @@ interface PromoBannersGridProps {
 }
 
 export function PromoBannersGrid({ banners }: PromoBannersGridProps) {
+  const scrollRef = useRef<HTMLDivElement>(null);
   const promo1 = banners.find(
     (b) => (b.tipo === 'promo_1' || b.tipo === 'promocion_grid') && b.activo !== false
   );
@@ -81,26 +86,27 @@ export function PromoBannersGrid({ banners }: PromoBannersGridProps) {
       : 'md:grid-cols-3';
 
   return (
-    <section
-      aria-label="Colecciones Destacadas del Bodegón"
-      className={`flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 scrollbar-none md:grid ${gridColsClass} md:gap-4 md:pb-0`}
-    >
-      {activeCards.map((card) => (
-        <Link
-          key={card.id}
-          href={card.ctaUrl}
-          className="w-[78vw] min-w-[255px] max-w-[310px] shrink-0 snap-start md:w-auto md:min-w-0 md:max-w-none group relative overflow-hidden rounded-2xl p-4 sm:p-6 border border-slate-100 shadow-sm flex flex-col justify-between min-h-[146px] sm:min-h-[208px] transition-colors duration-150 hover:border-catador-blue bg-[#001754]"
-        >
-          <Image
-            src={card.image}
-            alt={card.title}
-            fill
-            loading="lazy"
-            quality={75}
-            sizes="(max-width: 768px) 78vw, 33vw"
-            className="object-cover"
-            style={{ objectPosition: card.objectPosition }}
-          />
+    <section aria-label="Colecciones Destacadas del Bodegón">
+      <div
+        ref={scrollRef}
+        className={`flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 scrollbar-none md:grid ${gridColsClass} md:gap-4 md:pb-0`}
+      >
+        {activeCards.map((card) => (
+          <Link
+            key={card.id}
+            href={card.ctaUrl}
+            className="w-[78vw] min-w-[255px] max-w-[310px] shrink-0 snap-start md:w-auto md:min-w-0 md:max-w-none group relative overflow-hidden rounded-2xl p-4 sm:p-6 border border-slate-100 shadow-sm flex flex-col justify-between min-h-[146px] sm:min-h-[208px] transition-all duration-200 hover:border-catador-blue hover:-translate-y-0.5 hover:shadow-md active:scale-[0.985] bg-[#001754]"
+          >
+            <Image
+              src={card.image}
+              alt={card.title}
+              fill
+              loading="lazy"
+              quality={75}
+              sizes="(max-width: 768px) 78vw, 33vw"
+              className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+              style={{ objectPosition: card.objectPosition }}
+            />
           <div
             className="absolute inset-0"
             style={{ background: buildPromoScrimGradient(card.overlayOpacity) }}
@@ -131,6 +137,14 @@ export function PromoBannersGrid({ banners }: PromoBannersGridProps) {
           </div>
         </Link>
       ))}
+      </div>
+
+      <MobileScrollDots
+        scrollRef={scrollRef}
+        itemCount={activeCards.length}
+        hiddenAbove="md"
+        hintLabel="Más colecciones"
+      />
     </section>
   );
 }

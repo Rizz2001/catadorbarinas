@@ -91,10 +91,10 @@ export function WeeklyTrendsBento({ products, config }: WeeklyTrendsBentoProps) 
 
       <div
         key={activeTab}
-        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 animate-in fade-in-50 duration-200"
+        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"
       >
-        {displayItems.map((product) => (
-          <ProductCard key={product.id} product={product} />
+        {displayItems.map((product, idx) => (
+          <ProductCard key={product.id} product={product} staggerIndex={idx} />
         ))}
       </div>
     </section>

@@ -1,9 +1,11 @@
 'use client';
 
+import { useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ChevronRight } from 'lucide-react';
 import { AlliedBrand } from '@/types';
+import { MobileScrollDots } from '@/components/ui';
 
 interface AlliedBrandsSectionProps {
   brands: AlliedBrand[];
@@ -14,6 +16,7 @@ export function AlliedBrandsSection({
   brands,
   title = 'Empresas y Marcas Aliadas Oficiales',
 }: AlliedBrandsSectionProps) {
+  const scrollRef = useRef<HTMLDivElement>(null);
   if (!brands || brands.length < 6) return null;
 
   return (
@@ -36,7 +39,10 @@ export function AlliedBrandsSection({
         </Link>
       </div>
 
-      <div className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1 scrollbar-none sm:grid sm:grid-cols-3 lg:grid-cols-6 sm:gap-3 sm:pb-0">
+      <div
+        ref={scrollRef}
+        className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1 scrollbar-none sm:grid sm:grid-cols-3 lg:grid-cols-6 sm:gap-3 sm:pb-0"
+      >
         {brands.map((brand) => {
           const initials = brand.nombre
             .split(/\s+/)
@@ -49,7 +55,7 @@ export function AlliedBrandsSection({
             <Link
               key={brand.id}
               href={brand.url_destino || '/catalogo'}
-              className="w-[168px] shrink-0 snap-start sm:w-auto group relative flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-[#F7F8FA] hover:bg-white border border-slate-100 hover:border-catador-blue transition-colors duration-150 min-w-0"
+              className="w-[168px] shrink-0 snap-start sm:w-auto group relative flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-[#F7F8FA] hover:bg-white border border-slate-100 hover:border-catador-blue hover:-translate-y-0.5 hover:shadow-sm active:scale-[0.98] transition-all duration-200 min-w-0"
             >
               <div
                 className="relative flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-full text-white font-black text-xs overflow-hidden"
@@ -81,6 +87,13 @@ export function AlliedBrandsSection({
           );
         })}
       </div>
+
+      <MobileScrollDots
+        scrollRef={scrollRef}
+        itemCount={brands.length}
+        hiddenAbove="sm"
+        hintLabel="Ver marcas"
+      />
     </section>
   );
 }

@@ -26,9 +26,10 @@ interface ProductCardProps {
   product: Product;
   className?: string;
   isCompact?: boolean;
+  staggerIndex?: number;
 }
 
-export function ProductCard({ product, className, isCompact = false }: ProductCardProps) {
+export function ProductCard({ product, className, isCompact = false, staggerIndex }: ProductCardProps) {
   const storeConfig = useStoreConfigStore((state) => state.config);
   const cmsLogo = resolveOfficialLogo(storeConfig?.logo_url);
 
@@ -36,6 +37,7 @@ export function ProductCard({ product, className, isCompact = false }: ProductCa
   const isNoImage =
     !rawImage || rawImage === IMAGE_FALLBACKS.product || rawImage.includes('logo');
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const [isAdded, setIsAdded] = useState<boolean>(false);
   const [mode, setMode] = useState<PurchaseMode>(() => getDefaultPurchaseMode(product));
 
@@ -45,6 +47,7 @@ export function ProductCard({ product, className, isCompact = false }: ProductCa
     : isNoImage
     ? cmsLogo
     : rawImage;
+  const isImgReady = isNoImage || hasError || loadedSrc === displaySrc;
 
   const isHydrated = useIsHydrated();
   const rawCartItems = useCartStore((state) => state.items);
@@ -96,8 +99,14 @@ export function ProductCard({ product, className, isCompact = false }: ProductCa
 
   return (
     <article
+      style={
+        staggerIndex !== undefined
+          ? { animationDelay: `${Math.min(staggerIndex, 7) * 45}ms` }
+          : undefined
+      }
       className={cn(
-        'group relative flex flex-col justify-between min-w-0 max-w-full overflow-hidden rounded-2xl bg-white border border-slate-100 sm:border-slate-200 p-2.5 sm:p-4 shadow-sm transition-colors duration-150 hover:border-catador-blue',
+        'group relative flex flex-col justify-between min-w-0 max-w-full overflow-hidden rounded-2xl bg-white border border-slate-100 sm:border-slate-200 p-2.5 sm:p-4 shadow-sm transition-all duration-200 hover:border-catador-blue hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99]',
+        staggerIndex !== undefined && 'animate-card-rise',
         className
       )}
     >
@@ -119,7 +128,8 @@ export function ProductCard({ product, className, isCompact = false }: ProductCa
       <Link
         href={productHref}
         className={cn(
-          'relative w-full overflow-hidden rounded-xl bg-white flex items-center justify-center p-2.5 sm:p-5 mb-2',
+          'relative w-full overflow-hidden rounded-xl flex items-center justify-center p-2.5 sm:p-5 mb-2 transition-colors',
+          isImgReady ? 'bg-white' : 'bg-slate-50/90 animate-pulse',
           isCompact ? 'h-32 sm:h-40' : 'h-36 sm:h-48'
         )}
       >
@@ -131,9 +141,11 @@ export function ProductCard({ product, className, isCompact = false }: ProductCa
           quality={75}
           sizes="(max-width: 640px) 46vw, (max-width: 1024px) 31vw, 20vw"
           className={cn(
-            'object-contain transition-transform duration-200 ease-out p-2.5 sm:p-3.5 mix-blend-multiply contrast-[1.08] brightness-[1.05]',
+            'object-contain transition-all duration-300 ease-out p-2.5 sm:p-3.5 mix-blend-multiply contrast-[1.08] brightness-[1.05]',
+            isImgReady ? 'opacity-100' : 'opacity-0',
             isNoImage || hasError ? 'p-6 sm:p-8 opacity-80' : 'group-hover:scale-105'
           )}
+          onLoad={() => setLoadedSrc(displaySrc)}
           onError={() => setFailedSrc(rawImage ?? null)}
           loading="lazy"
         />

@@ -1,9 +1,12 @@
 'use client';
 
+'use client';
+
+import { useRef } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Plus } from 'lucide-react';
 import { CategoryPillNode } from '@/types';
-import { DynamicLucideIcon } from '@/components/ui';
+import { DynamicLucideIcon, MobileScrollDots } from '@/components/ui';
 
 interface QuickCategoriesStripProps {
   categories: CategoryPillNode[];
@@ -17,6 +20,7 @@ const RIBBON_ACCENTS = [
 ];
 
 export function QuickCategoriesStrip({ categories }: QuickCategoriesStripProps) {
+  const mobileScrollRef = useRef<HTMLDivElement>(null);
   const activeCategories = categories.filter(
     (cat) => (cat.show_on_homepage ?? cat.activo) !== false
   );
@@ -24,7 +28,10 @@ export function QuickCategoriesStrip({ categories }: QuickCategoriesStripProps) 
 
   return (
     <nav aria-label="Departamentos Principales">
-      <div className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1 scrollbar-none sm:hidden">
+      <div
+        ref={mobileScrollRef}
+        className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1 scrollbar-none sm:hidden"
+      >
         {activeCategories.map((cat, idx) => {
           const accent = RIBBON_ACCENTS[idx % RIBBON_ACCENTS.length];
           const [bgClass, textClass, borderClass] = accent.split(' ');
@@ -33,7 +40,7 @@ export function QuickCategoriesStrip({ categories }: QuickCategoriesStripProps) 
             <Link
               key={cat.id || cat.nombre}
               href={cat.url}
-              className="w-[132px] shrink-0 snap-start group relative overflow-hidden rounded-xl bg-white border border-slate-100 shadow-sm flex flex-col justify-between min-h-[96px]"
+              className="w-[132px] shrink-0 snap-start group relative overflow-hidden rounded-xl bg-white border border-slate-100 shadow-sm flex flex-col justify-between min-h-[96px] transition-transform duration-150 active:scale-95"
             >
               <div className="flex-1 flex flex-col items-center justify-center p-2.5 text-center">
                 <div className="h-10 w-10 rounded-full bg-[#FEF3C7]/80 border border-[#EB9C53]/50 flex items-center justify-center text-[#8B3E03]">
@@ -62,12 +69,19 @@ export function QuickCategoriesStrip({ categories }: QuickCategoriesStripProps) 
         })}
       </div>
 
+      <MobileScrollDots
+        scrollRef={mobileScrollRef}
+        itemCount={activeCategories.length}
+        hiddenAbove="sm"
+        hintLabel="Categorías"
+      />
+
       <div className="hidden sm:flex items-center justify-start lg:justify-center gap-2.5 lg:gap-3.5 overflow-x-auto no-scrollbar pt-1 px-0.5">
         {activeCategories.map((cat) => (
           <Link
             key={cat.id || cat.nombre}
             href={cat.url}
-            className="group inline-flex items-center gap-2 rounded-full bg-white pl-1.5 pr-3.5 py-1.5 border border-slate-200 shadow-2xs hover:border-[#0F172A] transition-all duration-150 shrink-0"
+            className="group inline-flex items-center gap-2 rounded-full bg-white pl-1.5 pr-3.5 py-1.5 border border-slate-200 shadow-2xs hover:border-[#0F172A] hover:-translate-y-0.5 transition-all duration-150 shrink-0"
           >
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FEF3C7] border border-[#EB9C53]/60 text-[#8B3E03] group-hover:bg-[#0F172A] group-hover:text-white group-hover:border-[#0F172A] transition-colors duration-150">
               <DynamicLucideIcon

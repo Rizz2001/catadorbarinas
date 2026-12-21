@@ -63,7 +63,7 @@ export function TrustValueBar({ badges, active = true }: TrustValueBarProps) {
           );
 
           const cardClass =
-            'p-3 sm:p-5 rounded-xl sm:rounded-none bg-[#F7F8FA]/80 sm:bg-white flex flex-col sm:flex-row items-start gap-2.5 sm:gap-3.5 min-w-0 hover:bg-[#F7F8FA]/60 transition-colors';
+            'p-3 sm:p-5 rounded-xl sm:rounded-none bg-[#F7F8FA]/80 sm:bg-white flex flex-col sm:flex-row items-start gap-2.5 sm:gap-3.5 min-w-0 hover:bg-[#F7F8FA]/70 sm:hover:-translate-y-0.5 active:scale-[0.985] transition-all duration-200';
 
           if (item.href?.trim()) {
             return (

@@ -6,7 +6,7 @@ import { BentoCardNode } from '@/types';
 import { DynamicLucideIcon } from '@/components/ui';
 
 export const HERO_BENTO_CARD_CLASS =
-  'w-[70vw] min-w-[235px] max-w-[265px] shrink-0 snap-start md:w-auto md:min-w-0 md:max-w-none rounded-2xl bg-white border border-slate-100 sm:border-slate-200 p-3.5 sm:p-4 shadow-sm flex flex-col justify-between min-h-[124px] sm:min-h-[146px]';
+  'w-[70vw] min-w-[235px] max-w-[265px] shrink-0 snap-start md:w-auto md:min-w-0 md:max-w-none rounded-2xl bg-white border border-slate-100 sm:border-slate-200 p-3.5 sm:p-4 shadow-sm flex flex-col justify-between min-h-[124px] sm:min-h-[146px] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.985] animate-card-rise';
 
 interface OffersCountdownBentoCardProps {
   card: BentoCardNode;

@@ -72,8 +72,8 @@ export function FeaturedDealsBox({ products, campaign }: FeaturedDealsBoxProps) 
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {visibleDeals.slice(0, campaign.maxItems || 4).map((product) => (
-          <ProductCard key={product.id} product={product} />
+        {visibleDeals.slice(0, campaign.maxItems || 4).map((product, idx) => (
+          <ProductCard key={product.id} product={product} staggerIndex={idx} />
         ))}
       </div>
     </section>

@@ -9,6 +9,7 @@ import {
   AlliedBrandsSection,
   HomeLocalSeoSection,
 } from '@/components/ecommerce';
+import { ScrollReveal } from '@/components/ui';
 import { deriveStarProduct } from '@/services/productService';
 import {
   fetchGruposInv,
@@ -131,43 +132,57 @@ export default async function HomePage() {
       />
 
       {/* 2. Selección del Catador · Por Unidad o Caja */}
-      <WeeklyTrendsBento products={weeklyTrends} config={cmsSections.weeklyTrends} />
+      <ScrollReveal>
+        <WeeklyTrendsBento products={weeklyTrends} config={cmsSections.weeklyTrends} />
+      </ScrollReveal>
 
       {/* 3. Ofertas Destacadas del Día con Contador Regresivo Tabular */}
-      <div id="ofertas" className="scroll-mt-44">
-        <FeaturedDealsBox products={featuredDeals} campaign={cmsSections.flashSaleCampaign} />
-      </div>
+      <ScrollReveal delayMs={40}>
+        <div id="ofertas" className="scroll-mt-44">
+          <FeaturedDealsBox products={featuredDeals} campaign={cmsSections.flashSaleCampaign} />
+        </div>
+      </ScrollReveal>
 
       {/* 4. Colecciones Destacadas del Bodegón (Editables en CMS) */}
-      <PromoBannersGrid banners={banners} />
+      <ScrollReveal delayMs={40}>
+        <PromoBannersGrid banners={banners} />
+      </ScrollReveal>
 
       {/* 5. Banda Arquitectónica de Garantías y Métricas */}
-      <TrustValueBar
-        badges={cmsSections.trustBadges}
-        active={storeConfig?.seccion_confianza_activa}
-      />
+      <ScrollReveal delayMs={40}>
+        <TrustValueBar
+          badges={cmsSections.trustBadges}
+          active={storeConfig?.seccion_confianza_activa}
+        />
+      </ScrollReveal>
 
       {/* 6. Empresas y Marcas Aliadas Comerciales */}
       {storeConfig?.seccion_aliados_activa !== false && (
-        <AlliedBrandsSection
-          brands={alliedBrands}
-          title={storeConfig?.seccion_aliados_titulo}
-        />
+        <ScrollReveal delayMs={40}>
+          <AlliedBrandsSection
+            brands={alliedBrands}
+            title={storeConfig?.seccion_aliados_titulo}
+          />
+        </ScrollReveal>
       )}
 
       {/* 7. Catálogo en Vivo */}
-      <LiveCatalogSection
-        groups={groups}
-        initialSubgroups={initialSubgroups}
-        initialProducts={leanInitialProducts}
-        initialTotalCount={allProducts.length}
-        initialInStockCount={allProducts.filter((p) => p.inStock || p.allowBackorder).length}
-        customTitle={storeConfig?.catalogo_titulo}
-        customSubtitle={storeConfig?.catalogo_subtitulo}
-      />
+      <ScrollReveal delayMs={40}>
+        <LiveCatalogSection
+          groups={groups}
+          initialSubgroups={initialSubgroups}
+          initialProducts={leanInitialProducts}
+          initialTotalCount={allProducts.length}
+          initialInStockCount={allProducts.filter((p) => p.inStock || p.allowBackorder).length}
+          customTitle={storeConfig?.catalogo_titulo}
+          customSubtitle={storeConfig?.catalogo_subtitulo}
+        />
+      </ScrollReveal>
 
       {/* 8. Cobertura Local Barinas + Preguntas Frecuentes (FAQPage SEO) */}
-      <HomeLocalSeoSection faqs={faqs} storeConfig={storeConfig} />
+      <ScrollReveal delayMs={40}>
+        <HomeLocalSeoSection faqs={faqs} storeConfig={storeConfig} />
+      </ScrollReveal>
     </main>
   );
 }
