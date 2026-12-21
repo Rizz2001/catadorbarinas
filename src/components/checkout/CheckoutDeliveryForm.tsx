@@ -56,9 +56,9 @@ export function CheckoutDeliveryForm({
       <div id="cotizar-delivery" className="space-y-4">
         <div className="grid grid-cols-2 rounded-xl bg-slate-100/80 p-1 gap-1">
           {[
-            { id: 'delivery' as const, label: 'Delivery (Solo GPS)', icon: Truck },
-            { id: 'pickup' as const, label: 'Retiro en Sede · Gratis', icon: Store },
-          ].map(({ id, label, icon: Icon }) => {
+            { id: 'delivery' as const, shortLabel: 'Delivery GPS', label: 'Delivery (Solo GPS)', icon: Truck },
+            { id: 'pickup' as const, shortLabel: 'Retiro · Gratis', label: 'Retiro en Sede · Gratis', icon: Store },
+          ].map(({ id, shortLabel, label, icon: Icon }) => {
             const active = deliveryData.tipoEntrega === id;
             return (
               <button
@@ -66,7 +66,7 @@ export function CheckoutDeliveryForm({
                 type="button"
                 onClick={() => onChange({ tipoEntrega: id })}
                 className={cn(
-                  'min-h-[42px] px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer',
+                  'min-h-[42px] px-2 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer',
                   active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-900'
                 )}
               >
@@ -74,7 +74,8 @@ export function CheckoutDeliveryForm({
                   className={cn('h-4 w-4 shrink-0', active ? 'text-catador-blue' : 'text-slate-400')}
                   strokeWidth={1.5}
                 />
-                <span className="truncate">{label}</span>
+                <span className="sm:hidden truncate">{shortLabel}</span>
+                <span className="hidden sm:inline truncate">{label}</span>
               </button>
             );
           })}

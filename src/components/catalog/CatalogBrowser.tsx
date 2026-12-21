@@ -132,7 +132,7 @@ export function CatalogBrowser({
       />
 
       {isLoading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-3.5">
           {[...Array(10)].map((_, i) => (
             <ProductCardSkeleton key={i} />
           ))}
@@ -158,7 +158,7 @@ export function CatalogBrowser({
           </div>
         </div>
       ) : (
-        <div key={`${activeGroup}-${activeSubgroup}`} className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3.5 animate-in fade-in-50 duration-200">
+        <div key={`${activeGroup}-${activeSubgroup}`} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-3.5 animate-in fade-in-50 duration-200">
           {displayedProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

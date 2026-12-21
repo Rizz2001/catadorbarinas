@@ -50,7 +50,7 @@ export function QuickCategorySwitches({
             strokeWidth={1.75}
           />
           <span className="text-[11px] font-semibold text-slate-700 truncate">
-            Mostrar en Portada (<code className="font-mono text-[10px]">Inicio</code>)
+            Mostrar en Portada (Inicio)
           </span>
         </div>
         <Switch

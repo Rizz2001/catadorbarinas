@@ -18,7 +18,7 @@ interface LucideIconFieldProps {
  * Selector visual de iconos Lucide con búsqueda en grilla e input editable de nombre exacto.
  */
 export function LucideIconField({
-  label = 'Icono (Lucide)',
+  label = 'Icono Visual',
   value,
   onChange,
   placeholder = 'Ej. MapPin, Flame, Wine',
@@ -43,7 +43,7 @@ export function LucideIconField({
               </>
             ) : (
               <>
-                <AlertCircle className="h-3 w-3" strokeWidth={2} /> Fallback (Tag)
+                <AlertCircle className="h-3 w-3" strokeWidth={2} /> Estándar (Etiqueta)
               </>
             )}
           </span>

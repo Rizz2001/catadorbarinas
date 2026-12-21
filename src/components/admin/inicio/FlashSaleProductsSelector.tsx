@@ -1,57 +1,28 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Flame, Loader2, Search } from 'lucide-react';
 import { SegmentedControl, SegmentedControlItem } from '@/components/admin/ui';
-import { useToast } from '@astryxdesign/core/Toast';
-import { Product, ProductCmsConfig } from '@/types';
 import { DEFAULT_GROUPS } from '@/constants/fallback-products';
-import {
-  getProductCmsConfigs,
-  upsertProductCmsConfig,
-  revalidateStorefrontCache,
-} from '@/services/cms.service';
+import { useAdminCatalogLookup } from '@/hooks/useAdminCatalogLookup';
 import { FlashSaleProductRow } from './FlashSaleProductRow';
 
 export function FlashSaleProductsSelector() {
-  const showToast = useToast();
   const [viewMode, setViewMode] = useState<'active' | 'browse'>('active');
-  const [selectedGroup, setSelectedGroup] = useState('01');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [catalogProducts, setCatalogProducts] = useState<Product[]>([]);
-  const [configs, setConfigs] = useState<ProductCmsConfig[]>([]);
-  const [loadingCatalog, setLoadingCatalog] = useState(true);
-  const [savingId, setSavingId] = useState<string | null>(null);
   const [offerPriceDrafts, setOfferPriceDrafts] = useState<Record<string, string>>({});
 
-  const loadCatalogAndDeals = useCallback(async () => {
-    try {
-      const url =
-        searchQuery.trim().length >= 2
-          ? `/api/search?q=${encodeURIComponent(searchQuery.trim())}&limit=60&includeHidden=true`
-          : `/api/catalog?codGrupo=${selectedGroup}&includeHidden=true`;
-
-      const [res, cmsList] = await Promise.all([fetch(url), getProductCmsConfigs()]);
-      const data = await res.json();
-      setCatalogProducts((data.products || []) as Product[]);
-      setConfigs(cmsList);
-    } finally {
-      setLoadingCatalog(false);
-    }
-  }, [selectedGroup, searchQuery]);
-
-  useEffect(() => {
-    const t = setTimeout(() => {
-      void loadCatalogAndDeals();
-    }, 200);
-    return () => clearTimeout(t);
-  }, [loadCatalogAndDeals]);
-
-  const configMap = useMemo(() => {
-    const map = new Map<string, ProductCmsConfig>();
-    configs.forEach((cfg) => map.set(cfg.cod_articulo.trim(), cfg));
-    return map;
-  }, [configs]);
+  const {
+    selectedGroup,
+    setSelectedGroup,
+    searchQuery,
+    setSearchQuery,
+    catalogProducts,
+    configs,
+    configMap,
+    loadingCatalog,
+    savingId,
+    saveProductCmsRule,
+  } = useAdminCatalogLookup({ initialGroup: '01', searchLimit: 60 });
 
   const activeDealConfigs = useMemo(
     () => configs.filter((cfg) => cfg.es_oferta_destacada),
@@ -59,40 +30,22 @@ export function FlashSaleProductsSelector() {
   );
 
   const toggleProductOffer = async (sku: string, name: string, nextActive: boolean) => {
-    setSavingId(sku);
-    try {
-      const existing = configMap.get(sku);
-      const rawDraft = offerPriceDrafts[sku];
-      const parsedDraft = rawDraft !== undefined ? parseFloat(rawDraft) || null : undefined;
+    const existing = configMap.get(sku);
+    const rawDraft = offerPriceDrafts[sku];
+    const parsedDraft = rawDraft !== undefined ? parseFloat(rawDraft) || null : undefined;
 
-      const saved = await upsertProductCmsConfig({
-        ...existing,
-        cod_articulo: sku,
-        nombre_referencia: existing?.nombre_referencia || name,
-        modalidad_venta: existing?.modalidad_venta || 'ambos',
+    await saveProductCmsRule(
+      sku,
+      name,
+      {
         es_oferta_destacada: nextActive,
         precio_oferta_usd:
           parsedDraft !== undefined ? parsedDraft : existing?.precio_oferta_usd ?? null,
-      });
-
-      setConfigs((prev) => {
-        const exists = prev.some((c) => c.cod_articulo.trim() === sku);
-        if (!exists) return [saved, ...prev];
-        return prev.map((c) => (c.cod_articulo.trim() === sku ? saved : c));
-      });
-      await revalidateStorefrontCache();
-      showToast({
-        body: nextActive
-          ? `${name} actualizado en Ofertas Relámpago.`
-          : `${name} retirado de Ofertas Relámpago.`,
-      });
-    } catch (err) {
-      showToast({
-        body: err instanceof Error ? err.message : 'Error actualizando oferta del producto.',
-      });
-    } finally {
-      setSavingId(null);
-    }
+      },
+      nextActive
+        ? `${name} actualizado en Ofertas del Día.`
+        : `${name} retirado de Ofertas del Día.`
+    );
   };
 
   return (
@@ -168,10 +121,7 @@ export function FlashSaleProductsSelector() {
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => {
-                  setLoadingCatalog(true);
-                  setSearchQuery(e.target.value);
-                }}
+                onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar producto por nombre o SKU..."
                 className="w-full h-10 rounded-xl border border-slate-200 pl-9 pr-3 text-xs text-slate-900"
               />
@@ -183,7 +133,6 @@ export function FlashSaleProductsSelector() {
                   key={grp.CodGrupo}
                   type="button"
                   onClick={() => {
-                    setLoadingCatalog(true);
                     setSearchQuery('');
                     setSelectedGroup(grp.CodGrupo);
                   }}

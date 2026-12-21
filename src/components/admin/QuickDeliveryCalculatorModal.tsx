@@ -7,25 +7,12 @@ import { Layout, LayoutContent, LayoutFooter } from '@astryxdesign/core/Layout';
 import { SegmentedControl, SegmentedControlItem } from '@/components/admin/ui';
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
-import {
-  getDeliveryTierInfo,
-  calculateDistanceKm,
-  formatDeliveryQuoteForWhatsApp,
-  hasValidGpsCoordinates,
-} from '@/lib/delivery';
+import { getDeliveryTierInfo, calculateDistanceKm, formatDeliveryQuoteForWhatsApp, hasValidGpsCoordinates } from '@/lib/delivery';
 import { useStoreConfigStore } from '@/store/useStoreConfigStore';
 import { useBcvStore } from '@/store/useBcvStore';
 import { QuickDeliveryQuoteResult } from './QuickDeliveryQuoteResult';
 
-interface QuickDeliveryCalculatorModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-}
-
-export function QuickDeliveryCalculatorModal({
-  isOpen,
-  onClose,
-}: QuickDeliveryCalculatorModalProps) {
+export function QuickDeliveryCalculatorModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const storeConfig = useStoreConfigStore((state) => state.config);
   const bcvRate = useBcvStore((state) => state.rateInfo.rate);
   const showToast = useToast();
@@ -45,29 +32,23 @@ export function QuickDeliveryCalculatorModal({
   const needsGpsInput = inputMode === 'gps' && !hasGps;
 
   const distanceKm = useMemo(() => {
-    if (inputMode === 'km') {
-      return Math.max(0.5, manualKm || 1.0);
-    }
-    if (hasGps) {
-      const storeLat = Number(storeConfig?.tienda_lat ?? 8.6226);
-      const storeLng = Number(storeConfig?.tienda_lng ?? -70.2075);
-      return calculateDistanceKm(storeLat, storeLng, parsedLat, parsedLng);
-    }
-    return 0;
+    if (inputMode === 'km') return Math.max(0.5, manualKm || 1.0);
+    if (!hasGps) return 0;
+    return calculateDistanceKm(Number(storeConfig?.tienda_lat ?? 8.6226), Number(storeConfig?.tienda_lng ?? -70.2075), parsedLat, parsedLng);
   }, [inputMode, manualKm, hasGps, parsedLat, parsedLng, storeConfig]);
 
   const quote = useMemo(() => {
     const tierInfo = getDeliveryTierInfo(distanceKm || 1, storeConfig);
-    const heavySurcharge = isHeavyLoad
-      ? Number(storeConfig?.delivery_recargo_vehiculo_usd ?? 3.5)
-      : 0;
+    const heavySurcharge = isHeavyLoad ? Number(storeConfig?.delivery_recargo_vehiculo_usd ?? 3.5) : 0;
     const totalUsd = Number((tierInfo.baseDeliveryUsd + heavySurcharge).toFixed(2));
-    const totalVes = Number((totalUsd * bcvRate).toFixed(2));
-    const transportType: 'motorizado' | 'vehiculo_carga' = isHeavyLoad
-      ? 'vehiculo_carga'
-      : 'motorizado';
-
-    return { distanceKm, tierInfo, heavySurcharge, totalUsd, totalVes, transportType };
+    return {
+      distanceKm,
+      tierInfo,
+      heavySurcharge,
+      totalUsd,
+      totalVes: Number((totalUsd * bcvRate).toFixed(2)),
+      transportType: (isHeavyLoad ? 'vehiculo_carga' : 'motorizado') as 'motorizado' | 'vehiculo_carga',
+    };
   }, [distanceKm, storeConfig, isHeavyLoad, bcvRate]);
 
   const whatsappMessage = useMemo(() => {
@@ -75,7 +56,6 @@ export function QuickDeliveryCalculatorModal({
       inputMode === 'gps'
         ? `Ubicación GPS (${parsedLat.toFixed(6)}, ${parsedLng.toFixed(6)})`
         : `Distancia exacta (~${distanceKm} km)`;
-
     return formatDeliveryQuoteForWhatsApp({
       distanceKm,
       shippingUsd: quote.totalUsd,
@@ -109,45 +89,19 @@ export function QuickDeliveryCalculatorModal({
     if (needsGpsInput) return;
     const cleanPhone = customerPhone.replace(/\D/g, '');
     const encoded = encodeURIComponent(whatsappMessage);
-    const url = cleanPhone
-      ? `https://wa.me/${cleanPhone}?text=${encoded}`
-      : `https://wa.me/?text=${encoded}`;
-    window.open(url, '_blank');
+    window.open(cleanPhone ? `https://wa.me/${cleanPhone}?text=${encoded}` : `https://wa.me/?text=${encoded}`, '_blank');
   };
 
   return (
-    <Dialog
-      isOpen={isOpen}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      width={540}
-      purpose="info"
-    >
+    <Dialog isOpen={isOpen} onOpenChange={(open) => { if (!open) onClose(); }} width={540} purpose="info">
       <Layout
         height="fill"
-        header={
-          <DialogHeader
-            title="Cotizador Rápido de Delivery"
-            subtitle="Calcula la tarifa oficial por GPS de Barinas y compártela al cliente"
-            onOpenChange={(open) => {
-              if (!open) onClose();
-            }}
-            hasDivider
-          />
-        }
+        header={<DialogHeader title="Cotizador Rápido de Delivery" subtitle="Calcula la tarifa oficial por GPS de Barinas y compártela al cliente" onOpenChange={(open) => { if (!open) onClose(); }} hasDivider />}
         content={
           <LayoutContent className="space-y-4 text-xs">
             <div>
-              <label className="block font-black text-slate-700 uppercase text-[10px] tracking-wider mb-1.5">
-                Método de Ubicación del Destino
-              </label>
-              <SegmentedControl
-                layout="fill"
-                label="Método de Ubicación"
-                value={inputMode}
-                onChange={(val) => setInputMode(val as 'gps' | 'km')}
-              >
+              <label className="block font-black text-slate-700 uppercase text-[10px] tracking-wider mb-1.5">Método de Ubicación del Destino</label>
+              <SegmentedControl layout="fill" label="Método de Ubicación" value={inputMode} onChange={(val) => setInputMode(val as 'gps' | 'km')}>
                 <SegmentedControlItem value="gps" label="Coordenadas GPS" />
                 <SegmentedControlItem value="km" label="Distancia (Km)" />
               </SegmentedControl>
@@ -157,42 +111,18 @@ export function QuickDeliveryCalculatorModal({
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Latitud Cliente</label>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    placeholder="Ej: 8.6135 o lat, lng"
-                    value={customerLat}
-                    onChange={(e) => handleLatChange(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 p-2.5 text-xs font-mono"
-                  />
+                  <input type="text" inputMode="decimal" placeholder="Ej: 8.6135 o lat, lng" value={customerLat} onChange={(e) => handleLatChange(e.target.value)} className="w-full rounded-xl border border-slate-200 p-2.5 text-xs font-mono" />
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Longitud Cliente</label>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    placeholder="Ej: -70.2412"
-                    value={customerLng}
-                    onChange={(e) => setCustomerLng(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 p-2.5 text-xs font-mono"
-                  />
+                  <input type="text" inputMode="decimal" placeholder="Ej: -70.2412" value={customerLng} onChange={(e) => setCustomerLng(e.target.value)} className="w-full rounded-xl border border-slate-200 p-2.5 text-xs font-mono" />
                 </div>
               </div>
             ) : (
               <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Distancia exacta en Kilómetros (Km)
-                </label>
+                <label className="block font-bold text-slate-700 mb-1">Distancia exacta en Kilómetros (Km)</label>
                 <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    step="0.5"
-                    min="0.5"
-                    max="100"
-                    value={manualKm}
-                    onChange={(e) => setManualKm(parseFloat(e.target.value) || 1)}
-                    className="w-full rounded-xl border border-slate-200 p-2.5 text-xs font-black text-slate-900"
-                  />
+                  <input type="number" step="0.5" min="0.5" max="100" value={manualKm} onChange={(e) => setManualKm(parseFloat(e.target.value) || 1)} className="w-full rounded-xl border border-slate-200 p-2.5 text-xs font-black text-slate-900" />
                   <span className="font-bold text-slate-500 shrink-0">km</span>
                 </div>
               </div>
@@ -205,52 +135,21 @@ export function QuickDeliveryCalculatorModal({
               isHeavyLoad={isHeavyLoad}
               boxCount={boxCount}
               recargoVehiculoUsd={storeConfig?.delivery_recargo_vehiculo_usd ?? 3.5}
-              onSelectTransport={(heavy) => {
-                setIsHeavyLoad(heavy);
-                if (!heavy) setBoxCount(0);
-              }}
+              onSelectTransport={(heavy) => { setIsHeavyLoad(heavy); if (!heavy) setBoxCount(0); }}
               onBoxCountChange={setBoxCount}
             />
 
             <div>
-              <label className="block font-bold text-slate-700 mb-1">
-                Teléfono del Cliente (Opcional, para abrir chat directo):
-              </label>
-              <input
-                type="tel"
-                placeholder="Ej: 04141234567 o 584141234567"
-                value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 p-2.5 text-xs text-slate-900"
-              />
+              <label className="block font-bold text-slate-700 mb-1">Teléfono del Cliente (Opcional, para abrir chat directo):</label>
+              <input type="tel" placeholder="Ej: 04141234567 o 584141234567" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className="w-full rounded-xl border border-slate-200 p-2.5 text-xs text-slate-900" />
             </div>
           </LayoutContent>
         }
         footer={
           <LayoutFooter hasDivider>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full">
-              <Button
-                label={copied ? '¡Copiado!' : 'Copiar Cotización'}
-                variant="secondary"
-                width="100%"
-                isDisabled={needsGpsInput}
-                icon={
-                  copied ? (
-                    <Check className="h-4 w-4 text-emerald-600" strokeWidth={1.5} />
-                  ) : (
-                    <Copy className="h-4 w-4" strokeWidth={1.5} />
-                  )
-                }
-                onClick={handleCopy}
-              />
-              <Button
-                label="Abrir en WhatsApp"
-                variant="primary"
-                width="100%"
-                isDisabled={needsGpsInput}
-                icon={<MessageCircle className="h-4 w-4" strokeWidth={1.5} />}
-                onClick={handleOpenWhatsApp}
-              />
+              <Button label={copied ? '¡Copiado!' : 'Copiar Cotización'} variant="secondary" width="100%" isDisabled={needsGpsInput} icon={copied ? <Check className="h-4 w-4 text-emerald-600" strokeWidth={1.5} /> : <Copy className="h-4 w-4" strokeWidth={1.5} />} onClick={handleCopy} />
+              <Button label="Abrir en WhatsApp" variant="primary" width="100%" isDisabled={needsGpsInput} icon={<MessageCircle className="h-4 w-4" strokeWidth={1.5} />} onClick={handleOpenWhatsApp} />
             </div>
           </LayoutFooter>
         }

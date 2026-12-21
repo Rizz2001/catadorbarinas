@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export type HomeCmsTab = 'nodes' | 'trends' | 'categories' | 'flash' | 'seasonal';
+export type HomeCmsTab = 'banners' | 'nodes' | 'trends' | 'flash' | 'seasonal' | 'sections';
 
 interface HomePortadaGuideStripProps {
   activeTab: HomeCmsTab;
@@ -32,10 +32,10 @@ const PORTADA_BLOCKS: Array<{
   {
     id: 'banners',
     orderLabel: '1. Arriba',
-    title: 'Banner Principal',
-    hint: 'Foto y titular grande',
+    title: 'Banner y Colecciones',
+    hint: 'Hero + 3 promos',
     icon: ImageIcon,
-    href: '/admin/banners',
+    tab: 'banners',
   },
   {
     id: 'nodes-bento',
@@ -48,10 +48,10 @@ const PORTADA_BLOCKS: Array<{
   {
     id: 'categories',
     orderLabel: '3. Accesos',
-    title: 'Categorías Rápidas',
-    hint: 'Iconos y departamentos',
+    title: 'Categorías',
+    hint: 'Ir al editor único',
     icon: Tags,
-    tab: 'categories',
+    href: '/admin/categorias',
   },
   {
     id: 'trends',
@@ -80,10 +80,10 @@ const PORTADA_BLOCKS: Array<{
   {
     id: 'sections',
     orderLabel: '7. Títulos/Footer',
-    title: 'Títulos y Pie',
-    hint: 'Textos y visibilidad',
+    title: 'Títulos y Footer',
+    hint: 'Textos y pie',
     icon: Sliders,
-    href: '/admin/configuracion',
+    tab: 'sections',
   },
 ];
 

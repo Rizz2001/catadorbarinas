@@ -33,7 +33,7 @@ export function ProductPresentationSelector({
       <div
         className={cn(
           'grid grid-cols-1 gap-2.5',
-          product.saleMode === 'ambos' && 'sm:grid-cols-2'
+          product.saleMode === 'ambos' && 'sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2'
         )}
       >
         {product.saleMode !== 'solo_caja' && (

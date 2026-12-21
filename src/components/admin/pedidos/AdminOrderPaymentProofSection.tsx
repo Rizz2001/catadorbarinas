@@ -4,10 +4,9 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { AlertTriangle, Check, CheckCircle, Copy, ExternalLink } from 'lucide-react';
 import { Badge } from '@astryxdesign/core/Badge';
-import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
-import { Layout, LayoutContent } from '@astryxdesign/core/Layout';
 import { EstadoPago, PedidoConDetalles } from '@/types';
 import { cn } from '@/lib/utils';
+import { AdminOrderProofLightbox } from './AdminOrderProofLightbox';
 
 interface AdminOrderPaymentProofSectionProps {
   order: PedidoConDetalles;
@@ -80,11 +79,7 @@ export function AdminOrderPaymentProofSection({
                 title="Copiar referencia"
                 aria-label="Copiar referencia"
               >
-                {copiedRef ? (
-                  <Check className="h-4 w-4 text-emerald-600" strokeWidth={1.5} />
-                ) : (
-                  <Copy className="h-4 w-4" strokeWidth={1.5} />
-                )}
+                {copiedRef ? <Check className="h-4 w-4 text-emerald-600" strokeWidth={1.5} /> : <Copy className="h-4 w-4" strokeWidth={1.5} />}
               </button>
             </div>
           )}
@@ -92,8 +87,7 @@ export function AdminOrderPaymentProofSection({
 
         {order.pago.billete_pago_usd && (
           <p className="text-xs text-slate-700 tabular-nums">
-            Paga con billete de{' '}
-            <strong className="text-emerald-700">${order.pago.billete_pago_usd}</strong> • Vuelto:{' '}
+            Paga con billete de <strong className="text-emerald-700">${order.pago.billete_pago_usd}</strong> • Vuelto:{' '}
             <strong className="text-catador-blue">${order.pago.vuelto_calculado_usd || 0}</strong>
           </p>
         )}
@@ -102,9 +96,7 @@ export function AdminOrderPaymentProofSection({
           <div className="relative aspect-video max-h-[260px] w-full rounded-xl overflow-hidden bg-white border border-slate-200 flex items-center justify-center">
             {proofLoadError ? (
               <div className="p-4 text-center space-y-2">
-                <p className="text-xs font-semibold text-slate-600">
-                  No se pudo previsualizar la imagen del comprobante.
-                </p>
+                <p className="text-xs font-semibold text-slate-600">No se pudo previsualizar la imagen del comprobante.</p>
                 <a
                   href={proofUrl}
                   target="_blank"
@@ -149,9 +141,7 @@ export function AdminOrderPaymentProofSection({
               onClick={() => onUpdatePagoStatus('verificado')}
               className={cn(
                 'inline-flex items-center justify-center gap-1.5 rounded-xl border min-h-[40px] px-3 py-2 text-xs font-bold transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed',
-                isVerified
-                  ? 'bg-emerald-600 text-white border-emerald-600'
-                  : 'bg-white border-emerald-300 text-emerald-700 hover:bg-emerald-50'
+                isVerified ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white border-emerald-300 text-emerald-700 hover:bg-emerald-50'
               )}
             >
               <CheckCircle className="h-4 w-4 shrink-0" strokeWidth={1.6} />
@@ -164,9 +154,7 @@ export function AdminOrderPaymentProofSection({
               onClick={() => onUpdatePagoStatus('rechazado')}
               className={cn(
                 'inline-flex items-center justify-center gap-1.5 rounded-xl border min-h-[40px] px-3 py-2 text-xs font-bold transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed',
-                isRejected
-                  ? 'bg-red-600 text-white border-red-600'
-                  : 'bg-white border-red-200 text-red-600 hover:bg-red-50'
+                isRejected ? 'bg-red-600 text-white border-red-600' : 'bg-white border-red-200 text-red-600 hover:bg-red-50'
               )}
             >
               <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.6} />
@@ -177,38 +165,13 @@ export function AdminOrderPaymentProofSection({
       </div>
 
       {proofUrl && (
-        <Dialog
+        <AdminOrderProofLightbox
           isOpen={showProofModal}
-          onOpenChange={(open) => setShowProofModal(open)}
-          width={720}
-          purpose="info"
-        >
-          <Layout
-            height="auto"
-            header={
-              <DialogHeader
-                title={`Comprobante — Orden #${order.numero_orden}`}
-                subtitle={order.pago.referencia ? `Referencia #${order.pago.referencia}` : undefined}
-                onOpenChange={(open) => setShowProofModal(open)}
-                hasDivider
-              />
-            }
-            content={
-              <LayoutContent>
-                <div className="relative w-full aspect-4/3 bg-slate-50 rounded-xl overflow-hidden border border-slate-200">
-                  <Image
-                    src={proofUrl}
-                    alt="Comprobante de pago ampliado"
-                    fill
-                    unoptimized
-                    sizes="(max-width: 768px) 95vw, 720px"
-                    className="object-contain p-2"
-                  />
-                </div>
-              </LayoutContent>
-            }
-          />
-        </Dialog>
+          onOpenChange={setShowProofModal}
+          orderNumber={order.numero_orden}
+          reference={order.pago.referencia}
+          proofUrl={proofUrl}
+        />
       )}
     </>
   );

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Truck, Users, Settings, Sliders, Menu } from 'lucide-react';
+import { Truck, Users, Settings, Package, Menu } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface AdminMobileBottomBarProps {
@@ -23,7 +23,7 @@ export function AdminMobileBottomBar({
       active: pathname.startsWith('/admin/pedidos'),
       badge: pendingOrdersCount,
     },
-    { href: '/admin/catalogo-config', label: 'Catálogo', icon: Sliders, active: pathname === '/admin/catalogo-config', badge: 0 },
+    { href: '/admin/productos', label: 'Productos', icon: Package, active: pathname === '/admin/productos', badge: 0 },
     { href: '/admin/usuarios', label: 'Usuarios', icon: Users, active: pathname === '/admin/usuarios', badge: 0 },
     { href: '/admin/configuracion', label: 'Ajustes', icon: Settings, active: pathname === '/admin/configuracion', badge: 0 },
   ];

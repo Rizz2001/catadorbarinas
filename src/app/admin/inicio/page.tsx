@@ -1,10 +1,18 @@
 'use client';
 
-import { Suspense, useState, useEffect, useMemo } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ExternalLink, Flame, LayoutGrid, Sparkles, Tags, TrendingUp } from 'lucide-react';
-import { AdminPageHeader, TabList, Tab } from '@/components/admin/ui';
+import {
+  ExternalLink,
+  Flame,
+  Image as ImageIcon,
+  LayoutGrid,
+  Sliders,
+  Sparkles,
+  TrendingUp,
+} from 'lucide-react';
+import { AdminPageHeader, Tab, TabList } from '@/components/admin/ui';
 import { buildHomeCmsPayload } from '@/adapters';
 import {
   BentoCardNode,
@@ -15,28 +23,34 @@ import {
 } from '@/types';
 import { getStoreConfig } from '@/services/cms.service';
 import {
+  BannersHeroManager,
   BentoCardsManager,
   FlashSaleCampaignManager,
   FlashSaleProductsSelector,
-  QuickCategoriesEditor,
+  HomeSectionsAndFooterManager,
   SeasonalEffectManager,
   TrustBadgesManager,
   WeeklyTrendsManager,
   WeeklyTrendsProductsSelector,
 } from '@/components/admin';
-import { HomePortadaGuideStrip, type HomeCmsTab } from '@/components/admin/inicio/HomePortadaGuideStrip';
+import {
+  HomePortadaGuideStrip,
+  type HomeCmsTab,
+} from '@/components/admin/inicio/HomePortadaGuideStrip';
+import { DEFAULT_STORE_CONFIG } from '@/store/useStoreConfigStore';
 
 function resolveTabParam(raw: string | null): HomeCmsTab {
   if (
+    raw === 'banners' ||
+    raw === 'nodes' ||
     raw === 'trends' ||
-    raw === 'categories' ||
     raw === 'flash' ||
     raw === 'seasonal' ||
-    raw === 'nodes'
+    raw === 'sections'
   ) {
     return raw;
   }
-  return 'nodes';
+  return 'banners';
 }
 
 function AdminInicioCmsContent() {
@@ -47,20 +61,13 @@ function AdminInicioCmsContent() {
   const [loading, setLoading] = useState(true);
   const [storeConfig, setStoreConfig] = useState<StoreConfig | null>(null);
 
-  const initialPayload = useMemo(
-    () => buildHomeCmsPayload(storeConfig, undefined),
-    [storeConfig]
-  );
+  const initialPayload = useMemo(() => buildHomeCmsPayload(storeConfig, undefined), [storeConfig]);
 
   const [bentoCards, setBentoCards] = useState<BentoCardNode[]>(initialPayload.bentoCards);
   const [trustBadges, setTrustBadges] = useState<TrustBadgeNode[]>(initialPayload.trustBadges);
   const [trustActive, setTrustActive] = useState<boolean>(true);
-  const [flashCampaign, setFlashCampaign] = useState<FlashSaleCampaign>(
-    initialPayload.flashSaleCampaign
-  );
-  const [weeklyTrends, setWeeklyTrends] = useState<WeeklyTrendsCmsConfig>(
-    initialPayload.weeklyTrends
-  );
+  const [flashCampaign, setFlashCampaign] = useState<FlashSaleCampaign>(initialPayload.flashSaleCampaign);
+  const [weeklyTrends, setWeeklyTrends] = useState<WeeklyTrendsCmsConfig>(initialPayload.weeklyTrends);
 
   useEffect(() => {
     let active = true;
@@ -78,7 +85,6 @@ function AdminInicioCmsContent() {
       .finally(() => {
         if (active) setLoading(false);
       });
-
     return () => {
       active = false;
     };
@@ -87,16 +93,8 @@ function AdminInicioCmsContent() {
   if (loading) {
     return (
       <main className="p-4 sm:p-6 space-y-5 max-w-6xl animate-pulse">
-        <div className="space-y-2 border-b border-slate-200/80 pb-4">
-          <div className="h-3 w-28 rounded bg-slate-200" />
-          <div className="h-6 w-56 rounded bg-slate-200" />
-          <div className="h-3.5 w-80 max-w-full rounded bg-slate-100" />
-        </div>
-        <div className="h-11 rounded-2xl bg-white border border-slate-200/80" />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="h-44 rounded-2xl bg-white border border-slate-200/80" />
-          <div className="h-44 rounded-2xl bg-white border border-slate-200/80" />
-        </div>
+        <div className="h-16 rounded-2xl bg-white border border-slate-200/80" />
+        <div className="h-48 rounded-2xl bg-white border border-slate-200/80" />
       </main>
     );
   }
@@ -105,8 +103,8 @@ function AdminInicioCmsContent() {
     <main className="p-4 sm:p-6 space-y-5 max-w-6xl min-w-0">
       <AdminPageHeader
         section="Portada"
-        title="Editor Visual de la Portada"
-        description="Elige en el mapa qué parte de tu página de inicio quieres ajustar y previsualiza los cambios al instante."
+        title="Portada Visual de la Tienda"
+        description="Edita en un solo lugar el Banner Hero, Colecciones, Tarjetas Destacadas, Tendencias/Novedades, Ofertas y Footer."
         actions={
           <Link
             href="/"
@@ -121,48 +119,21 @@ function AdminInicioCmsContent() {
       <HomePortadaGuideStrip activeTab={activeTab} onSelectTab={setActiveTab} />
 
       <div className="bg-white rounded-2xl border border-slate-200/80 px-2 sm:px-4 pt-1.5 overflow-x-auto scrollbar-none no-scrollbar">
-        <TabList
-          value={activeTab}
-          onChange={(v) => setActiveTab(v as HomeCmsTab)}
-          overflow="scroll"
-          hasDivider={false}
-          className="px-1"
-        >
-          <Tab
-            value="nodes"
-            label="Tarjetas y Garantías"
-            icon={<LayoutGrid className="h-3.5 w-3.5" strokeWidth={1.75} />}
-          />
-          <Tab
-            value="trends"
-            label="Tendencias y Novedades"
-            icon={<TrendingUp className="h-3.5 w-3.5" strokeWidth={1.75} />}
-          />
-          <Tab
-            value="categories"
-            label="Categorías Rápidas"
-            icon={<Tags className="h-3.5 w-3.5" strokeWidth={1.75} />}
-          />
-          <Tab
-            value="flash"
-            label="Ofertas del Día"
-            icon={<Flame className="h-3.5 w-3.5" strokeWidth={1.75} />}
-          />
-          <Tab
-            value="seasonal"
-            label="Efectos de Temporada"
-            icon={<Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />}
-          />
+        <TabList value={activeTab} onChange={(v) => setActiveTab(v as HomeCmsTab)} overflow="scroll" hasDivider={false} className="px-1">
+          <Tab value="banners" label="Banner y Colecciones" icon={<ImageIcon className="h-3.5 w-3.5" strokeWidth={1.75} />} />
+          <Tab value="nodes" label="Tarjetas y Garantías" icon={<LayoutGrid className="h-3.5 w-3.5" strokeWidth={1.75} />} />
+          <Tab value="trends" label="Tendencias y Novedades" icon={<TrendingUp className="h-3.5 w-3.5" strokeWidth={1.75} />} />
+          <Tab value="flash" label="Ofertas del Día" icon={<Flame className="h-3.5 w-3.5" strokeWidth={1.75} />} />
+          <Tab value="seasonal" label="Efectos Temporada" icon={<Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />} />
+          <Tab value="sections" label="Títulos y Footer" icon={<Sliders className="h-3.5 w-3.5" strokeWidth={1.75} />} />
         </TabList>
       </div>
 
+      {activeTab === 'banners' && <BannersHeroManager />}
+
       {activeTab === 'nodes' && (
         <div className="space-y-5">
-          <BentoCardsManager
-            cards={bentoCards}
-            onCardsChange={setBentoCards}
-            onConfigSaved={setStoreConfig}
-          />
+          <BentoCardsManager cards={bentoCards} onCardsChange={setBentoCards} onConfigSaved={setStoreConfig} />
           <TrustBadgesManager
             badges={trustBadges}
             active={trustActive}
@@ -175,16 +146,10 @@ function AdminInicioCmsContent() {
 
       {activeTab === 'trends' && (
         <div className="space-y-5">
-          <WeeklyTrendsManager
-            config={weeklyTrends}
-            onChange={setWeeklyTrends}
-            onConfigSaved={setStoreConfig}
-          />
+          <WeeklyTrendsManager config={weeklyTrends} onChange={setWeeklyTrends} onConfigSaved={setStoreConfig} />
           <WeeklyTrendsProductsSelector />
         </div>
       )}
-
-      {activeTab === 'categories' && <QuickCategoriesEditor />}
 
       {activeTab === 'flash' && (
         <div className="space-y-5">
@@ -199,8 +164,12 @@ function AdminInicioCmsContent() {
       )}
 
       {activeTab === 'seasonal' && (
-        <SeasonalEffectManager
-          initialEffect={storeConfig?.efecto_temporada}
+        <SeasonalEffectManager initialEffect={storeConfig?.efecto_temporada} onConfigSaved={setStoreConfig} />
+      )}
+
+      {activeTab === 'sections' && (
+        <HomeSectionsAndFooterManager
+          config={storeConfig || DEFAULT_STORE_CONFIG}
           onConfigSaved={setStoreConfig}
         />
       )}

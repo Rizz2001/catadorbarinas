@@ -36,7 +36,7 @@ export function CategoryImageUploader({
       showToast({ body: `Imagen cargada para "${categoryName}". Guarda la categoría para publicar.` });
     } catch (err) {
       showToast({
-        body: err instanceof Error ? err.message : 'Error subiendo imagen a category-images.',
+        body: err instanceof Error ? err.message : 'Error subiendo la imagen de categoría.',
         type: 'error',
       });
     } finally {
@@ -48,7 +48,7 @@ export function CategoryImageUploader({
   return (
     <div className="space-y-1.5">
       <label className="block text-[11px] font-bold text-slate-700">
-        Imagen de Fondo (Bucket <code className="font-mono text-[10px]">category-images</code>)
+        Imagen de Fondo de la Tarjeta
       </label>
 
       {imageUrl ? (
@@ -98,7 +98,7 @@ export function CategoryImageUploader({
             <Upload className="h-5 w-5 text-slate-400" strokeWidth={1.5} />
           )}
           <span className="text-[11px] font-bold text-slate-700">
-            {uploading ? 'Subiendo a category-images...' : 'Subir foto de categoría'}
+            {uploading ? 'Subiendo imagen...' : 'Subir foto de categoría'}
           </span>
           <span className="text-[10px] text-slate-400">WebP, PNG o JPG</span>
         </label>

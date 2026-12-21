@@ -38,7 +38,7 @@ export function ProductPurchaseControls({
     <>
       {!isCompact && (
         <div className="min-h-[36px] mt-2 mb-2 flex items-center">
-          <div className="w-full flex items-center justify-center rounded-full bg-[#F1F5F9] border border-slate-200/80 px-2 py-1 text-xs min-w-0">
+          <div className="w-full flex items-center justify-center rounded-full bg-[#F1F5F9] border border-slate-200/80 px-1 sm:px-2 py-1 text-[11px] sm:text-xs min-w-0">
             {product.saleMode === 'solo_caja' ? (
               <span className="font-black text-[#0F172A] py-0.5 tabular-nums truncate">
                 Caja Cerrada x{unitsPerBox}
@@ -52,7 +52,7 @@ export function ProductPurchaseControls({
                     onModeChange('unidad');
                   }}
                   className={cn(
-                    'flex-1 text-center py-0.5 px-2 rounded-full transition-colors cursor-pointer truncate',
+                    'flex-1 text-center py-0.5 px-1 sm:px-2 rounded-full transition-colors cursor-pointer truncate',
                     mode === 'unidad'
                       ? 'font-black text-[#0F172A] bg-white shadow-2xs'
                       : 'font-semibold text-slate-600 hover:text-[#0F172A]'
@@ -60,7 +60,7 @@ export function ProductPurchaseControls({
                 >
                   Unidad
                 </button>
-                <span className="text-slate-300 px-1 select-none">|</span>
+                <span className="text-slate-300 px-0.5 sm:px-1 select-none">|</span>
                 <button
                   type="button"
                   disabled={!boxAvailable || product.saleMode === 'solo_unidad'}
@@ -71,7 +71,7 @@ export function ProductPurchaseControls({
                     }
                   }}
                   className={cn(
-                    'flex-1 text-center py-0.5 px-2 rounded-full transition-colors truncate tabular-nums',
+                    'flex-1 text-center py-0.5 px-1 sm:px-2 rounded-full transition-colors truncate tabular-nums',
                     !boxAvailable || product.saleMode === 'solo_unidad'
                       ? 'font-medium text-slate-400 cursor-not-allowed'
                       : mode === 'caja'
@@ -90,7 +90,7 @@ export function ProductPurchaseControls({
       <div
         className={cn(
           'mt-auto pt-2 border-t border-slate-100 flex items-end justify-between gap-2 min-w-0 min-h-[46px]',
-          isCompact && inCartQty > 0 && 'flex-col items-stretch sm:flex-row sm:items-end'
+          inCartQty > 0 && 'flex-col items-stretch sm:flex-row sm:flex-wrap sm:items-end'
         )}
       >
         <div className="flex flex-col items-start min-w-0 tabular-nums">
@@ -113,10 +113,7 @@ export function ProductPurchaseControls({
         {/* Cápsula Sólida Navy '- N +' mostrada únicamente cuando el artículo está en el carrito */}
         {inCartQty > 0 && (
           <div
-            className={cn(
-              'inline-flex items-center justify-between rounded-full bg-[#0F172A] text-white px-1 py-0.5 shrink-0 tabular-nums shadow-2xs',
-              isCompact ? 'w-full sm:w-auto' : 'w-auto'
-            )}
+            className="inline-flex items-center justify-between rounded-full bg-[#0F172A] text-white px-1 py-0.5 shrink-0 tabular-nums shadow-2xs w-full sm:w-auto"
           >
             <button
               type="button"

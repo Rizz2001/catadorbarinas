@@ -87,7 +87,7 @@ export function QuickCategoryCard({
                       : 'bg-slate-100 text-slate-600'
                   )}
                 >
-                  {isFeatured ? 'Ancho' : '1:1'}
+                  {isFeatured ? 'Destacada' : 'Estándar'}
                 </span>
               </div>
               <h3 className="text-xs font-black text-slate-900 truncate">{category.nombre}</h3>
@@ -164,7 +164,7 @@ export function QuickCategoryCard({
           <input type="text" value={category.url} onChange={(e) => onChange({ url: e.target.value })} className="w-full h-9 rounded-xl border border-slate-200 px-2.5 text-xs font-mono text-slate-900" />
         </div>
 
-        <LucideIconField label="Icono Lucide (Inicio y Fallback)" value={iconValue} onChange={(val) => onChange({ icon_name: val, icono: val })} placeholder="Wine, CupSoda, Snowflake" />
+        <LucideIconField label="Icono (Inicio y Respaldo)" value={iconValue} onChange={(val) => onChange({ icon_name: val, icono: val })} placeholder="Wine, CupSoda, Snowflake" />
       </div>
 
       <button type="button" disabled={isSaving} onClick={onSave} className={cn('w-full h-10 flex items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer', isSuccess ? 'bg-emerald-600 text-white' : 'bg-catador-blue hover:bg-catador-blue-light text-white shadow-2xs')}>

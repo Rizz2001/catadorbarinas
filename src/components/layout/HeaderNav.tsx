@@ -83,7 +83,7 @@ export function HeaderNav() {
         </div>
 
         <div className="relative flex-1 min-w-0 overflow-hidden">
-          <div className="flex items-center justify-start md:justify-center gap-4 sm:gap-7 text-[13px] sm:text-sm overflow-x-auto scrollbar-none whitespace-nowrap pl-2 pr-8 min-w-0">
+          <div className="flex items-center justify-start xl:justify-center gap-4 sm:gap-6 xl:gap-7 text-[13px] sm:text-sm overflow-x-auto scrollbar-none whitespace-nowrap pl-2 pr-8 min-w-0">
             {NAV_LINKS.map((link) => {
               let isActive = false;
               if (link.href === '/catalogo/01?caja=1') {
@@ -111,7 +111,7 @@ export function HeaderNav() {
               );
             })}
           </div>
-          <div className="pointer-events-none absolute right-0 inset-y-0 w-8 bg-gradient-to-l from-[#081229] to-transparent md:hidden" />
+          <div className="pointer-events-none absolute right-0 inset-y-0 w-8 bg-gradient-to-l from-[#081229] to-transparent xl:hidden" />
         </div>
       </div>
     </nav>

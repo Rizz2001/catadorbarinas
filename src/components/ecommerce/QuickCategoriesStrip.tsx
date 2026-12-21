@@ -62,7 +62,7 @@ export function QuickCategoriesStrip({ categories }: QuickCategoriesStripProps) 
         })}
       </div>
 
-      <div className="hidden sm:flex items-center justify-center gap-2.5 lg:gap-3.5 overflow-x-auto no-scrollbar pt-1">
+      <div className="hidden sm:flex items-center justify-start lg:justify-center gap-2.5 lg:gap-3.5 overflow-x-auto no-scrollbar pt-1 px-0.5">
         {activeCategories.map((cat) => (
           <Link
             key={cat.id || cat.nombre}
