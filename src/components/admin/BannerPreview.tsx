@@ -54,7 +54,7 @@ export function BannerPreview({ banner, previewMode = 'desktop' }: BannerPreview
 
         <h2
           className={cn(
-            'font-serif font-bold tracking-tight leading-tight uppercase',
+            'font-sans font-black tracking-tight leading-tight uppercase',
             isMobile ? 'text-[20px]' : 'text-xl sm:text-2xl'
           )}
         >
