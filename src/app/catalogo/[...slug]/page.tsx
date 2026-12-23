@@ -9,7 +9,7 @@ import {
 import { CatalogBrowser } from '@/components/catalog';
 import { formatCatalogLabel, resolveCatalogSubgroup } from '@/lib/catalogFilters';
 import { OFFICIAL_OG_IMAGE } from '@/constants/config';
-import { buildBreadcrumbJsonLd, truncateMeta } from '@/lib/seo';
+import { buildBreadcrumbJsonLd, buildCatalogItemListJsonLd, truncateMeta } from '@/lib/seo';
 
 export const revalidate = 60;
 
@@ -36,12 +36,14 @@ export async function generateMetadata({ params }: CatalogGroupPageProps): Promi
   const subName = rawSub ? formatCatalogLabel(rawSub) : undefined;
 
   const title = truncateMeta(
-    subName ? `${subName} en Barinas | ${groupName}` : `${groupName} en Barinas | Delivery GPS`,
+    subName
+      ? `${subName} en Barinas | ${groupName} a Domicilio`
+      : `${groupName} en Barinas | Compra y Delivery GPS`,
     60
   );
 
   const description = truncateMeta(
-    `Compra ${subName || groupName} en Barinas por unidad o caja a tasa BCV. Stock en tiempo real y delivery rápido en Alto Barinas y toda la ciudad.`,
+    `Compra ${subName || groupName} en Barinas por unidad o caja cerrada a tasa BCV en Gran Catador. Stock real y delivery GPS en Alto Barinas y toda la ciudad.`,
     155
   );
 
@@ -106,12 +108,21 @@ export default async function CatalogoGroupPage({
       ? [{ name: subLabel, path: `/catalogo/${codGrupo}/${codSubgrupoParam}` }]
       : []),
   ]);
+  const itemListJsonLd = buildCatalogItemListJsonLd(
+    products,
+    12,
+    `${headingTitle} en Barinas — Gran Catador`
+  );
 
   return (
     <main className="container mx-auto max-w-7xl px-3 sm:px-4 pt-3 pb-6 md:py-6 space-y-3 sm:space-y-4 overflow-x-clip">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }}
       />
       <div className="space-y-1.5">
         <Link

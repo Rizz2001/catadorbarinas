@@ -40,19 +40,21 @@ export const viewport: Viewport = {
 export async function generateMetadata(): Promise<Metadata> {
   const storeConfig = await getStoreConfigServer();
   const storeName = storeConfig?.nombre_tienda || APP_CONFIG.name;
-  const seoTitle = truncateMeta(`${storeName} | Bodegón y Licores en Barinas`, 60);
+  const seoTitle = truncateMeta(LOCAL_SEO_DEFAULTS.title, 60);
   const seoDescription = truncateMeta(LOCAL_SEO_DEFAULTS.description, 155);
+  const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
 
   return {
     metadataBase: new URL(APP_CONFIG.siteUrl),
     title: {
       default: seoTitle,
-      template: `%s | ${storeName} Barinas`,
+      template: `%s | Gran Catador · ${storeName} Barinas`,
     },
     description: seoDescription,
     alternates: {
       canonical: '/',
     },
+    ...(googleVerification ? { verification: { google: googleVerification } } : {}),
     icons: {
       icon: [{ url: OFFICIAL_LOGO_VERSIONED, type: 'image/png' }],
       shortcut: [OFFICIAL_LOGO_VERSIONED],
@@ -64,15 +66,19 @@ export async function generateMetadata(): Promise<Metadata> {
       statusBarStyle: 'black-translucent',
     },
     keywords: [
-      'bodegón en Barinas',
-      'productos importados Barinas',
-      'licores a domicilio Barinas',
-      'delivery en Alto Barinas',
-      'comprar snacks americanos Barinas',
-      'EL CATADOR.',
-      'El Catador Barinas',
-      'Gran Catador Barinas',
+      'licores en Barinas',
       'licorería en Barinas',
+      'bodegón en Barinas',
+      'Gran Catador Barinas',
+      'grancatador.com',
+      'El Catador Barinas',
+      'delivery de licores en Barinas',
+      'licores a domicilio Barinas',
+      'whisky en Barinas',
+      'ron en Barinas',
+      'cervezas por caja Barinas',
+      'delivery en Alto Barinas',
+      'productos importados Barinas',
       'comprar licores por caja Barinas',
       'precios BCV Barinas',
     ],

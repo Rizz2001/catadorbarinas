@@ -1,4 +1,5 @@
 import { formatUsd, formatVes } from '@/lib/currency';
+import { APP_CONFIG } from '@/constants/config';
 import type { MetodoPago } from '@/types/supabase';
 
 const GRAPH_API_VERSION = 'v21.0';
@@ -128,7 +129,7 @@ export function buildOrderTextBody(input: WhatsAppOrderAlertInput): string {
     `*Método de pago:* ${formatPaymentLine(input)}`,
     `*Total:* ${formatUsd(input.totalUsd)} (${formatVes(input.totalVes)})`,
     '',
-    'Panel: https://elcatadorbarinas.vercel.app/admin/pedidos'
+    `Panel: ${APP_CONFIG.siteUrl}/admin/pedidos`
   );
 
   return lines.join('\n');

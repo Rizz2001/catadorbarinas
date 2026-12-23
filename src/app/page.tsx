@@ -41,6 +41,11 @@ export const metadata: Metadata = {
   alternates: {
     canonical: '/',
   },
+  openGraph: {
+    title: truncateMeta(LOCAL_SEO_DEFAULTS.title, 60),
+    description: LOCAL_SEO_DEFAULTS.ogDescription,
+    url: '/',
+  },
 };
 
 export default async function HomePage() {

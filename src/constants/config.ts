@@ -24,7 +24,7 @@ export const APP_CONFIG = {
   name: 'EL CATADOR.',
   legalName: 'Gran Catador Supermercado y Bodegon',
   rif: 'J-41037406-3',
-  siteUrl: process.env.NEXT_PUBLIC_SITE_URL || 'https://elcatadorbarinas.vercel.app',
+  siteUrl: (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.grancatador.com').replace(/\/+$/, ''),
   logoAlt: OFFICIAL_LOGO_ALT,
   city: 'Barinas',
   country: 'Venezuela',

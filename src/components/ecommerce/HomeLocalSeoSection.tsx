@@ -39,13 +39,13 @@ export function HomeLocalSeoSection({ faqs, storeConfig }: HomeLocalSeoSectionPr
           id="seo-local-barinas-title"
           className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-tight"
         >
-          Tu bodegón en Barinas para licores, productos importados y snacks
+          Tu licorería y bodegón en Barinas para licores, cervezas y snacks
         </h2>
 
         <p className="text-[13px] sm:text-sm text-slate-600 leading-relaxed">
-          En <strong>{storeName}</strong> encuentras licores a domicilio en Barinas, cervezas frías,
-          chocolates, snacks americanos, charcutería y víveres esenciales por unidad o por caja cerrada,
-          siempre con precios actualizados a tasa BCV.
+          En <strong>Gran Catador ({storeName})</strong> encuentras licores importados y nacionales a
+          domicilio en Barinas —whiskies, rones, vinos, cervezas frías, hielo, snacks americanos y
+          víveres esenciales— por unidad o caja cerrada con precios en $ USD y Bs. BCV.
         </p>
 
         <div className="space-y-2">

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { DEFAULT_GROUPS } from '@/constants/fallback-products';
-import { APP_CONFIG } from '@/constants/config';
+import { APP_CONFIG, OFFICIAL_LOGO_PATH } from '@/constants/config';
 import {
   fetchArticulosSmartVentas,
   fetchGruposInv,
@@ -77,11 +77,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         const url = `${baseUrl}/producto/${encodeURIComponent(p.id)}?grupo=${encodeURIComponent(codGrupo)}`;
         if (seenProductUrls.has(url)) continue;
         seenProductUrls.add(url);
+        const realImages = (p.images || []).filter(
+          (img) => Boolean(img) && img !== OFFICIAL_LOGO_PATH && !img.includes('logo') && img.startsWith('http')
+        );
         productRoutes.push({
           url,
           lastModified: now,
           changeFrequency: 'daily',
           priority: 0.7,
+          ...(realImages.length > 0 ? { images: realImages.slice(0, 2) } : {}),
         });
       }
     }

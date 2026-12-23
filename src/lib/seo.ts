@@ -18,13 +18,13 @@ export const BARINAS_DELIVERY_ZONES = [
 ] as const;
 
 export const LOCAL_SEO_DEFAULTS = {
-  title: 'EL CATADOR. | Bodegón en Barinas, Licores y Delivery',
+  title: 'Gran Catador · Licorería, Licores y Bodegón en Barinas',
   description:
-    'Bodegón en Barinas con licores importados, snacks, cervezas y víveres a tasa BCV. Compra por unidad o caja con delivery GPS en Alto Barinas y toda la ciudad.',
+    'Compra licores, whisky, ron, cervezas, vinos, snacks y víveres en Barinas a tasa BCV. Por unidad o caja cerrada con delivery GPS en grancatador.com.',
   ogDescription:
-    'Licores, productos importados, snacks y víveres en Barinas con precios en $ USD y Bs. BCV. Delivery GPS en Alto Barinas, Centro y toda la ciudad.',
+    'Licorería y bodegón en Barinas: whisky, ron, cervezas, vinos, snacks y víveres en $ USD y Bs. BCV. Delivery GPS en Alto Barinas, Centro y toda la ciudad.',
   whatsappInquiry:
-    'Hola EL CATADOR., vi su página web y quiero consultar disponibilidad de productos y delivery en Barinas.',
+    'Hola Gran Catador (EL CATADOR.), vi su página web grancatador.com y quiero consultar disponibilidad de licores, bodegón y delivery en Barinas.',
 } as const;
 
 export const LOCAL_FAQ_FALLBACKS: FaqItem[] = [
@@ -136,6 +136,13 @@ export function buildLocalBusinessJsonLd(storeConfig?: StoreConfig | null) {
     '@type': ['LiquorStore', 'GroceryStore'],
     '@id': `${APP_CONFIG.siteUrl}/#localbusiness`,
     name: storeName,
+    alternateName: [
+      'Gran Catador',
+      'Gran Catador Barinas',
+      'Licorería Gran Catador Barinas',
+      'El Catador Barinas',
+      'Bodegón del Catador',
+    ],
     legalName,
     url: APP_CONFIG.siteUrl,
     image: toAbsUrl(storeConfig?.logo_url || OFFICIAL_LOGO_PATH),
@@ -166,6 +173,16 @@ export function buildLocalBusinessJsonLd(storeConfig?: StoreConfig | null) {
         name: `${zone}, Barinas`,
       })),
     ],
+    hasOfferCatalog: {
+      '@type': 'OfferCatalog',
+      name: 'Catálogo de Licores, Cervezas y Bodegón en Barinas',
+      itemListElement: [
+        { '@type': 'OfferCatalog', name: 'Licores, Whiskies y Rones en Barinas' },
+        { '@type': 'OfferCatalog', name: 'Cervezas Frías y Hielo por Caja en Barinas' },
+        { '@type': 'OfferCatalog', name: 'Vinos y Espumantes en Barinas' },
+        { '@type': 'OfferCatalog', name: 'Snacks Importados, Refrescos y Víveres' },
+      ],
+    },
     openingHoursSpecification: [
       {
         '@type': 'OpeningHoursSpecification',
@@ -253,6 +270,7 @@ export function buildProductJsonLd(product: Product, storeName = APP_CONFIG.lega
     product.codGrupo ? `?grupo=${encodeURIComponent(product.codGrupo)}` : ''
   }`;
   const validImages = (product.images || []).filter(Boolean).map((img) => toAbsUrl(img));
+  const priceValidUntil = `${new Date().getFullYear() + 1}-12-31`;
 
   return {
     '@context': 'https://schema.org',
@@ -261,25 +279,54 @@ export function buildProductJsonLd(product: Product, storeName = APP_CONFIG.lega
     sku: product.sku || product.id,
     description:
       product.description ||
-      `${product.name} disponible por unidad o caja en ${storeName}, Barinas.`,
+      `${product.name} disponible por unidad o caja cerrada en ${storeName}, Barinas con delivery GPS.`,
     category: product.category,
     url: productUrl,
     image: validImages.length > 0 ? validImages : [toAbsUrl(OFFICIAL_LOGO_PATH)],
     brand: {
       '@type': 'Brand',
-      name: product.brand || 'EL CATADOR.',
+      name: product.brand || 'Gran Catador · EL CATADOR.',
     },
     offers: {
       '@type': 'Offer',
       url: productUrl,
       priceCurrency: 'USD',
       price: product.priceUsd.toFixed(2),
+      priceValidUntil,
       availability:
         product.inStock || product.allowBackorder
           ? 'https://schema.org/InStock'
           : 'https://schema.org/OutOfStock',
       itemCondition: 'https://schema.org/NewCondition',
       areaServed: 'Barinas, Venezuela',
+      shippingDetails: {
+        '@type': 'OfferShippingDetails',
+        shippingDestination: {
+          '@type': 'DefinedRegion',
+          addressCountry: 'VE',
+          addressRegion: 'Barinas',
+        },
+        deliveryTime: {
+          '@type': 'ShippingDeliveryTime',
+          handlingTime: {
+            '@type': 'QuantitativeValue',
+            minValue: 0,
+            maxValue: 0,
+            unitCode: 'DAY',
+          },
+          transitTime: {
+            '@type': 'QuantitativeValue',
+            minValue: 1,
+            maxValue: 1,
+            unitCode: 'HUR',
+          },
+        },
+      },
+      hasMerchantReturnPolicy: {
+        '@type': 'MerchantReturnPolicy',
+        applicableCountry: 'VE',
+        returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted',
+      },
       seller: {
         '@type': 'Organization',
         name: storeName,
@@ -289,14 +336,18 @@ export function buildProductJsonLd(product: Product, storeName = APP_CONFIG.lega
 }
 
 /**
- * Schema ItemList para mostrar catálogo destacado visible en la página principal.
+ * Schema ItemList para mostrar catálogo destacado visible en portada o categorías.
  */
-export function buildCatalogItemListJsonLd(products: Product[], maxItems = 12) {
-  const slice = products.filter((p) => p.inStock).slice(0, maxItems);
+export function buildCatalogItemListJsonLd(
+  products: Product[],
+  maxItems = 12,
+  listName = 'Licores y productos destacados en Gran Catador Barinas'
+) {
+  const slice = products.filter((p) => p.inStock || p.allowBackorder).slice(0, maxItems);
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: 'Productos destacados en EL CATADOR. Barinas',
+    name: listName,
     numberOfItems: slice.length,
     itemListElement: slice.map((product, index) => ({
       '@type': 'ListItem',

@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 
-export const alt = 'EL CATADOR. — Bodegón en Barinas, Productos Importados, Licores y Delivery';
+export const alt = 'Gran Catador (EL CATADOR.) — Licorería y Bodegón en Barinas · grancatador.com';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -107,7 +107,7 @@ export default function OpenGraphImage() {
             fontWeight: 600,
           }}
         >
-          <span>Pago Móvil · Transferencia · Zelle · Efectivo USD</span>
+          <span>www.grancatador.com · Pago Móvil · Zelle · Efectivo USD</span>
           <span style={{ color: '#EB9C53', fontWeight: 800 }}>Lun–Dom 8:00 AM - 8:40 PM</span>
         </div>
       </div>
