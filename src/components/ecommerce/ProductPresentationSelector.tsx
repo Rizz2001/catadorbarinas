@@ -41,19 +41,24 @@ export function ProductPresentationSelector({
             type="button"
             onClick={() => onModeSwitch('unidad')}
             className={cn(
-              'flex flex-col justify-between gap-1.5 px-3.5 py-3 rounded-xl border text-left transition-colors cursor-pointer min-w-0',
+              'flex flex-col justify-between gap-1 px-3 sm:px-3.5 py-2.5 sm:py-3 rounded-xl border text-left transition-colors cursor-pointer min-w-0',
               mode === 'unidad'
-                ? 'border-catador-blue bg-blue-50/40 ring-2 ring-catador-blue/15'
+                ? 'border-[#0F172A] bg-blue-50/40 ring-2 ring-[#0F172A]/15'
                 : 'border-slate-200 bg-white hover:border-slate-300'
             )}
           >
             <span className="inline-flex items-center gap-1.5 text-xs font-black text-slate-900 min-w-0">
               <Box className="h-4 w-4 text-catador-blue shrink-0" strokeWidth={1.5}/>
-              <span className="truncate">Unidad (1 {product.unit.toLowerCase()})</span>
+              <span className="truncate">Unidad</span>
             </span>
-            <span className="text-sm font-black text-catador-blue tabular-nums">
-              {unitPriceFormatted}
-            </span>
+            <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 min-w-0">
+              <span className="text-sm font-black text-catador-blue tabular-nums shrink-0">
+                {unitPriceFormatted}
+              </span>
+              <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">
+                · 1 {product.unit.toLowerCase()}
+              </span>
+            </div>
           </button>
         )}
 
@@ -63,11 +68,11 @@ export function ProductPresentationSelector({
             disabled={isBoxUnavailable}
             onClick={() => onModeSwitch('caja')}
             className={cn(
-              'flex flex-col justify-between gap-1.5 px-3.5 py-3 rounded-xl border text-left transition-colors min-w-0',
+              'flex flex-col justify-between gap-1 px-3 sm:px-3.5 py-2.5 sm:py-3 rounded-xl border text-left transition-colors min-w-0',
               mode === 'caja'
-                ? 'border-catador-blue bg-blue-50/40 ring-2 ring-catador-blue/15 cursor-pointer'
+                ? 'border-[#0F172A] bg-blue-50/40 ring-2 ring-[#0F172A]/15 cursor-pointer'
                 : isBoxUnavailable
-                ? 'border-slate-200 bg-slate-50 opacity-55 cursor-not-allowed'
+                ? 'border-slate-200 bg-slate-50 opacity-65 cursor-not-allowed'
                 : 'border-slate-200 bg-white hover:border-slate-300 cursor-pointer'
             )}
           >
@@ -77,13 +82,13 @@ export function ProductPresentationSelector({
                 {product.boxUnitLabel || 'Caja'} x{unitsPerBox}
               </span>
             </div>
-            <div className="flex items-baseline justify-between gap-2 min-w-0">
+            <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 min-w-0">
               <span className="text-sm font-black text-catador-blue tabular-nums shrink-0">
                 {boxPriceFormatted}
               </span>
               {isBoxUnavailable && (
-                <span className="text-[11px] font-semibold text-slate-500 truncate">
-                  Requiere {unitsPerBox} und
+                <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">
+                  Mín. {unitsPerBox} und
                 </span>
               )}
             </div>

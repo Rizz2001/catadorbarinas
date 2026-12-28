@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { X, Grid3X3, Sparkles, Package, Heart, User, ChevronRight } from 'lucide-react';
 import { DEPARTMENTS } from '@/constants/config';
@@ -25,10 +26,10 @@ export function MobileCategoriesDrawer({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
-  return (
-    <div className="fixed inset-0 z-50 md:hidden flex" role="dialog" aria-modal="true" aria-label="Menú de categorías">
+  return createPortal(
+    <div className="fixed inset-0 z-[70] md:hidden flex" role="dialog" aria-modal="true" aria-label="Menú de categorías">
       <div
         className="fixed inset-0 bg-[#081229]/60 backdrop-blur-[2px] animate-in fade-in duration-150"
         onClick={onClose}
@@ -123,6 +124,7 @@ export function MobileCategoriesDrawer({
           </Link>
         </div>
       </aside>
-    </div>
+    </div>,
+    document.body
   );
 }

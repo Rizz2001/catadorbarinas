@@ -125,11 +125,11 @@ export async function getCatalogCategoriesServer(): Promise<QuickCategory[]> {
 }
 
 /**
- * Obtiene la configuración del negocio directamente en el Servidor (Cache 60s)
+ * Obtiene la configuración del negocio directamente en el Servidor (Cache 60s, opcional bypass)
  */
-export async function getStoreConfigServer(): Promise<StoreConfig | null> {
+export async function getStoreConfigServer(bypassCache = false): Promise<StoreConfig | null> {
   const now = Date.now();
-  if (cachedConfig && cachedConfig.expiresAt > now) {
+  if (!bypassCache && cachedConfig && cachedConfig.expiresAt > now) {
     return cachedConfig.data;
   }
 

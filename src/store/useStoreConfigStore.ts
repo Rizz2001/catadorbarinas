@@ -76,7 +76,16 @@ export const useStoreConfigStore = create<StoreConfigState>((set, get) => ({
     try {
       const data = await getStoreConfig();
       if (data) {
-        set({ config: { ...DEFAULT_STORE_CONFIG, ...data }, hasLoaded: true });
+        const merged = { ...DEFAULT_STORE_CONFIG, ...data };
+        set({ config: merged, hasLoaded: true });
+        if (
+          merged.bcv_usar_manual &&
+          typeof merged.bcv_tasa_manual === 'number' &&
+          merged.bcv_tasa_manual > 0
+        ) {
+          const { useBcvStore } = await import('./useBcvStore');
+          useBcvStore.getState().setRate(merged.bcv_tasa_manual, 'Oficial');
+        }
       }
     } catch (err) {
       console.error('Error sincronizando store config:', err);
@@ -89,10 +98,24 @@ export const useStoreConfigStore = create<StoreConfigState>((set, get) => ({
     set({ isLoading: true });
     try {
       const updated = await updateStoreConfigService(patch);
-      set({ config: { ...get().config, ...updated }, hasLoaded: true });
+      const merged = { ...get().config, ...updated };
+      set({ config: merged, hasLoaded: true });
+
+      const bcvTouched = 'bcv_usar_manual' in patch || 'bcv_tasa_manual' in patch;
+      if (bcvTouched) {
+        const { useBcvStore } = await import('./useBcvStore');
+        if (
+          merged.bcv_usar_manual &&
+          typeof merged.bcv_tasa_manual === 'number' &&
+          merged.bcv_tasa_manual > 0
+        ) {
+          useBcvStore.getState().setRate(merged.bcv_tasa_manual, 'Oficial');
+        }
+      }
+
       try {
         await fetch('/api/admin/revalidate', { method: 'POST' });
-        if ('bcv_usar_manual' in patch || 'bcv_tasa_manual' in patch) {
+        if (bcvTouched && !merged.bcv_usar_manual) {
           const { useBcvStore } = await import('./useBcvStore');
           await useBcvStore.getState().fetchRate(true);
         }

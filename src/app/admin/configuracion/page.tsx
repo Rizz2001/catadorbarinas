@@ -86,6 +86,28 @@ export default function AdminConfiguracionPage() {
     }
   };
 
+  const handleQuickSaveBcv = async (useManual: boolean, manualRate: number | null) => {
+    setErrorMsg(null);
+    try {
+      const patch: Partial<StoreConfig> = {
+        bcv_usar_manual: useManual,
+        ...(manualRate !== null && manualRate > 0 ? { bcv_tasa_manual: manualRate } : {}),
+      };
+      await updateConfig(patch);
+      setForm((prev) => ({ ...prev, ...patch }));
+      setSavedSnapshot((prev) => ({ ...prev, ...patch }));
+      showToast({
+        body: useManual
+          ? `Tasa manual Bs. ${(manualRate ?? 0).toFixed(2)} aplicada al instante.`
+          : 'Modo automático DolarApi activado y sincronizado.',
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Error actualizando tasa BCV';
+      setErrorMsg(msg);
+      showToast({ body: msg, type: 'error' });
+    }
+  };
+
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setErrorMsg(null);
@@ -180,7 +202,11 @@ export default function AdminConfiguracionPage() {
           )}
           {activeTab === 'finanzas' && (
             <div className="space-y-5">
-              <ConfigBcvSection form={form} onChange={handleChange} />
+              <ConfigBcvSection
+                form={form}
+                onChange={handleChange}
+                onQuickSaveBcv={handleQuickSaveBcv}
+              />
               <ConfigBancariaSection form={form} onChange={handleChange} />
             </div>
           )}
