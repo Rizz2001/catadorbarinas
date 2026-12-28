@@ -1,11 +1,7 @@
-'use client';
-
-import { useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ChevronRight } from 'lucide-react';
 import { Banner } from '@/types';
-import { MobileScrollDots } from '@/components/ui';
 import { buildPromoScrimGradient, resolveBannerImageVisual } from '@/lib/hero-config';
 
 interface PromoBannersGridProps {
@@ -13,7 +9,6 @@ interface PromoBannersGridProps {
 }
 
 export function PromoBannersGrid({ banners }: PromoBannersGridProps) {
-  const scrollRef = useRef<HTMLDivElement>(null);
   const promo1 = banners.find(
     (b) => (b.tipo === 'promo_1' || b.tipo === 'promocion_grid') && b.activo !== false
   );
@@ -86,11 +81,10 @@ export function PromoBannersGrid({ banners }: PromoBannersGridProps) {
       : 'md:grid-cols-3';
 
   return (
-    <section aria-label="Colecciones Destacadas del Bodegón">
-      <div
-        ref={scrollRef}
-        className={`flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 scrollbar-none md:grid ${gridColsClass} md:gap-4 md:pb-0`}
-      >
+    <section
+      aria-label="Colecciones Destacadas del Bodegón"
+      className={`flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 scrollbar-none md:grid ${gridColsClass} md:gap-4 md:pb-0`}
+    >
         {activeCards.map((card) => (
           <Link
             key={card.id}
@@ -137,14 +131,6 @@ export function PromoBannersGrid({ banners }: PromoBannersGridProps) {
           </div>
         </Link>
       ))}
-      </div>
-
-      <MobileScrollDots
-        scrollRef={scrollRef}
-        itemCount={activeCards.length}
-        hiddenAbove="md"
-        hintLabel="Más colecciones"
-      />
     </section>
   );
 }

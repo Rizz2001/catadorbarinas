@@ -1,12 +1,9 @@
 'use client';
 
-'use client';
-
-import { useRef } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Plus } from 'lucide-react';
 import { CategoryPillNode } from '@/types';
-import { DynamicLucideIcon, MobileScrollDots } from '@/components/ui';
+import { DynamicLucideIcon } from '@/components/ui';
 
 interface QuickCategoriesStripProps {
   categories: CategoryPillNode[];
@@ -20,7 +17,6 @@ const RIBBON_ACCENTS = [
 ];
 
 export function QuickCategoriesStrip({ categories }: QuickCategoriesStripProps) {
-  const mobileScrollRef = useRef<HTMLDivElement>(null);
   const activeCategories = categories.filter(
     (cat) => (cat.show_on_homepage ?? cat.activo) !== false
   );
@@ -28,10 +24,7 @@ export function QuickCategoriesStrip({ categories }: QuickCategoriesStripProps) 
 
   return (
     <nav aria-label="Departamentos Principales">
-      <div
-        ref={mobileScrollRef}
-        className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1 scrollbar-none sm:hidden"
-      >
+      <div className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1 scrollbar-none sm:hidden">
         {activeCategories.map((cat, idx) => {
           const accent = RIBBON_ACCENTS[idx % RIBBON_ACCENTS.length];
           const [bgClass, textClass, borderClass] = accent.split(' ');
@@ -68,13 +61,6 @@ export function QuickCategoriesStrip({ categories }: QuickCategoriesStripProps) 
           );
         })}
       </div>
-
-      <MobileScrollDots
-        scrollRef={mobileScrollRef}
-        itemCount={activeCategories.length}
-        hiddenAbove="sm"
-        hintLabel="Categorías"
-      />
 
       <div className="hidden sm:flex items-center justify-start lg:justify-center gap-2.5 lg:gap-3.5 overflow-x-auto no-scrollbar pt-1 px-0.5">
         {activeCategories.map((cat) => (

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Bike, Building2, CreditCard, RotateCcw, Save, Sliders } from 'lucide-react';
+import { Bike, Building2, CreditCard, Save, Sliders } from 'lucide-react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
@@ -14,6 +14,8 @@ import {
   ConfigBancariaSection,
   ConfigBcvSection,
   ConfigCatalogoSection,
+  ConfigWebPurchasesCard,
+  ConfigSaveStickyBar,
 } from '@/components/admin/config';
 
 type ConfigTab = 'negocio' | 'finanzas' | 'delivery' | 'catalogo';
@@ -25,6 +27,7 @@ export default function AdminConfiguracionPage() {
   const [form, setForm] = useState<StoreConfig>(DEFAULT_STORE_CONFIG);
   const [savedSnapshot, setSavedSnapshot] = useState<StoreConfig>(DEFAULT_STORE_CONFIG);
   const [saving, setSaving] = useState(false);
+  const [togglingWebPurchases, setTogglingWebPurchases] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -60,6 +63,27 @@ export default function AdminConfiguracionPage() {
       logo_alto_px: form.logo_alto_px,
       logo_ancho_px: form.logo_ancho_px,
     });
+  };
+
+  const handleToggleWebPurchases = async (nextActive: boolean) => {
+    setErrorMsg(null);
+    setTogglingWebPurchases(true);
+    try {
+      await updateConfig({ compras_web_activas: nextActive });
+      setForm((prev) => ({ ...prev, compras_web_activas: nextActive }));
+      setSavedSnapshot((prev) => ({ ...prev, compras_web_activas: nextActive }));
+      showToast({
+        body: nextActive
+          ? 'Compras en la web activadas correctamente.'
+          : 'Compras en la web pausadas para todos los clientes.',
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Error actualizando estado de compras web';
+      setErrorMsg(msg);
+      showToast({ body: msg, type: 'error' });
+    } finally {
+      setTogglingWebPurchases(false);
+    }
   };
 
   const handleSubmit = async (e?: React.FormEvent) => {
@@ -106,6 +130,15 @@ export default function AdminConfiguracionPage() {
           description={errorMsg}
           isDismissable
           onDismiss={() => setErrorMsg(null)}
+        />
+      )}
+
+      {!(isLoading && !form.id) && (
+        <ConfigWebPurchasesCard
+          form={form}
+          toggling={togglingWebPurchases}
+          onToggleActive={handleToggleWebPurchases}
+          onMessageChange={(msg) => handleChange({ compras_pausadas_mensaje: msg })}
         />
       )}
 
@@ -160,35 +193,12 @@ export default function AdminConfiguracionPage() {
         </form>
       )}
 
-      {isDirty && (
-        <div className="fixed bottom-20 md:bottom-5 left-4 right-4 md:left-auto md:right-6 z-40 md:w-auto max-w-xl mx-auto">
-          <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#0F172A] text-white px-4 py-3 shadow-2xl border border-white/10">
-            <span className="text-xs sm:text-[13px] font-medium text-slate-200">
-              Tienes cambios sin guardar
-            </span>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={handleDiscard}
-                disabled={saving}
-                className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 min-h-[36px] text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
-                <span>Descartar</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleSubmit()}
-                disabled={saving}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 px-3.5 py-1.5 min-h-[36px] text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
-              >
-                <Save className="h-3.5 w-3.5" strokeWidth={2} />
-                <span>{saving ? 'Guardando...' : 'Guardar'}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfigSaveStickyBar
+        visible={isDirty}
+        saving={saving}
+        onDiscard={handleDiscard}
+        onSave={() => void handleSubmit()}
+      />
     </main>
   );
 }

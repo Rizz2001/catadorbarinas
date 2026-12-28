@@ -6,3 +6,5 @@ export * from './ConfigDeliverySection';
 export * from './ConfigBancariaSection';
 export * from './ConfigBcvSection';
 export * from './ConfigCatalogoSection';
+export * from './ConfigWebPurchasesCard';
+export * from './ConfigSaveStickyBar';

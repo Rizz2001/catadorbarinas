@@ -37,7 +37,6 @@ export function ProductCard({ product, className, isCompact = false, staggerInde
   const isNoImage =
     !rawImage || rawImage === IMAGE_FALLBACKS.product || rawImage.includes('logo');
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const [isAdded, setIsAdded] = useState<boolean>(false);
   const [mode, setMode] = useState<PurchaseMode>(() => getDefaultPurchaseMode(product));
 
@@ -47,7 +46,6 @@ export function ProductCard({ product, className, isCompact = false, staggerInde
     : isNoImage
     ? cmsLogo
     : rawImage;
-  const isImgReady = isNoImage || hasError || loadedSrc === displaySrc;
 
   const isHydrated = useIsHydrated();
   const rawCartItems = useCartStore((state) => state.items);
@@ -128,8 +126,7 @@ export function ProductCard({ product, className, isCompact = false, staggerInde
       <Link
         href={productHref}
         className={cn(
-          'relative w-full overflow-hidden rounded-xl flex items-center justify-center p-2.5 sm:p-5 mb-2 transition-colors',
-          isImgReady ? 'bg-white' : 'bg-slate-50/90 animate-pulse',
+          'relative w-full overflow-hidden rounded-xl bg-white flex items-center justify-center p-2.5 sm:p-5 mb-2',
           isCompact ? 'h-32 sm:h-40' : 'h-36 sm:h-48'
         )}
       >
@@ -141,11 +138,9 @@ export function ProductCard({ product, className, isCompact = false, staggerInde
           quality={75}
           sizes="(max-width: 640px) 46vw, (max-width: 1024px) 31vw, 20vw"
           className={cn(
-            'object-contain transition-all duration-300 ease-out p-2.5 sm:p-3.5 mix-blend-multiply contrast-[1.08] brightness-[1.05]',
-            isImgReady ? 'opacity-100' : 'opacity-0',
+            'object-contain transition-transform duration-200 ease-out p-2.5 sm:p-3.5 mix-blend-multiply contrast-[1.08] brightness-[1.05]',
             isNoImage || hasError ? 'p-6 sm:p-8 opacity-80' : 'group-hover:scale-105'
           )}
-          onLoad={() => setLoadedSrc(displaySrc)}
           onError={() => setFailedSrc(rawImage ?? null)}
           loading="lazy"
         />

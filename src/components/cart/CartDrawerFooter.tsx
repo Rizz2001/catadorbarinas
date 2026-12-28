@@ -35,6 +35,7 @@ export function CartDrawerFooter({
   const [showAuthSheet, setShowAuthSheet] = useState(false);
 
   const handleCheckoutClick = () => {
+    if (schedule.purchasesDisabledByAdmin) return;
     if (isAuthenticated === false) {
       setShowAuthSheet(true);
       return;
@@ -58,11 +59,12 @@ export function CartDrawerFooter({
 
         <button
           type="button"
+          disabled={schedule.purchasesDisabledByAdmin}
           onClick={handleCheckoutClick}
-          className="w-full min-h-[48px] px-5 rounded-full bg-catador-navy hover:bg-catador-blue text-white font-extrabold text-sm flex items-center justify-center gap-2 transition-colors active:scale-[0.99] cursor-pointer"
+          className="w-full min-h-[48px] px-5 rounded-full bg-catador-navy hover:bg-catador-blue disabled:bg-slate-300 disabled:text-slate-600 disabled:cursor-not-allowed text-white font-extrabold text-sm flex items-center justify-center gap-2 transition-colors active:scale-[0.99] cursor-pointer"
         >
-          <span>Ir a pagar</span>
-          <ArrowRight className="h-4 w-4" strokeWidth={2} />
+          <span>{schedule.purchasesDisabledByAdmin ? 'Compras web pausadas' : 'Ir a pagar'}</span>
+          {!schedule.purchasesDisabledByAdmin && <ArrowRight className="h-4 w-4" strokeWidth={2} />}
         </button>
       </div>
 

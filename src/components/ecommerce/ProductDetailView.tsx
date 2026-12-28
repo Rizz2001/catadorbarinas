@@ -2,14 +2,15 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, Share2, XCircle } from 'lucide-react';
+import { CheckCircle2, XCircle } from 'lucide-react';
 import { Product, PurchaseMode } from '@/types';
-import { DEFAULT_BCV_RATE, formatPrices } from '@/lib/currency';
+import { DEFAULT_BCV_RATE, formatPrices, splitUsdParts } from '@/lib/currency';
 import { useIsHydrated } from '@/hooks/useIsHydrated';
 import { useCartStore } from '@/store/useCartStore';
 import { useWishlistStore } from '@/store/useWishlistStore';
 import { useBcvStore } from '@/store/useBcvStore';
 import { useStoreConfigStore } from '@/store/useStoreConfigStore';
+import { useStoreSchedule } from '@/hooks/useStoreSchedule';
 import { IMAGE_FALLBACKS, resolveOfficialLogo } from '@/constants/config';
 import {
   getDefaultPurchaseMode,
@@ -21,6 +22,7 @@ import { ProductDetailGallery } from './ProductDetailGallery';
 import { ProductPresentationSelector } from './ProductPresentationSelector';
 import { ProductDetailSpecsTable } from './ProductDetailSpecsTable';
 import { ProductDetailBuyBox } from './ProductDetailBuyBox';
+import { ProductMobileStickyBar } from './ProductMobileStickyBar';
 import { ProductDetailExtraSection } from './ProductDetailExtraSection';
 import { ProductStockStatus } from './ProductStockBadge';
 
@@ -32,6 +34,7 @@ interface ProductDetailViewProps {
 export function ProductDetailView({ product, relatedProducts = [] }: ProductDetailViewProps) {
   const router = useRouter();
   const storeConfig = useStoreConfigStore((state) => state.config);
+  const schedule = useStoreSchedule();
   const cmsLogo = resolveOfficialLogo(storeConfig?.logo_url);
 
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
@@ -116,10 +119,11 @@ export function ProductDetailView({ product, relatedProducts = [] }: ProductDeta
       : mode === 'caja'
       ? `${product.boxUnitLabel || 'Caja'} cerrado (${unitsPerBox} und)`
       : 'Precio por unidad';
+  const { intPart, decPart } = splitUsdParts(totalSelectionPrices.usdFormatted);
 
   return (
-    <div className="space-y-6 sm:space-y-8 min-w-0 max-w-full">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+    <div className="space-y-4 sm:space-y-8 min-w-0 max-w-full">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
         {/* Columna 1: Galería con miniaturas */}
         <div className="lg:col-span-4 min-w-0">
           <ProductDetailGallery
@@ -132,30 +136,21 @@ export function ProductDetailView({ product, relatedProducts = [] }: ProductDeta
             isFav={isFav}
             onSelectImage={(img) => { setSelectedImage(img); setHasError(false); }}
             onToggleFavorite={() => toggleFavorite(product)}
+            onShare={handleShare}
             onImageError={() => setHasError(true)}
           />
         </div>
 
-        {/* Columna 2: Título, SKU, Selector Unidad/Caja y Tabla Técnica */}
+        {/* Columna 2: Bloque principal de compra y specs en desktop */}
         <section className="lg:col-span-4 rounded-2xl bg-white border border-slate-100 sm:border-slate-200 p-4 sm:p-6 space-y-4 min-w-0 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center rounded-full bg-[#F7F8FA] border border-slate-200/80 px-3 py-1 text-xs font-extrabold text-slate-700 truncate">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center rounded-full bg-[#F7F8FA] border border-slate-200/80 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-slate-700 truncate">
               {categoryBadge}
             </span>
-            <button
-              type="button"
-              onClick={handleShare}
-              aria-label="Compartir por WhatsApp"
-              title="Compartir por WhatsApp"
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 min-h-[36px] text-xs font-extrabold text-slate-700 hover:border-catador-blue hover:text-catador-blue transition-colors cursor-pointer"
-            >
-              <Share2 className="h-3.5 w-3.5 text-catador-blue" strokeWidth={1.5}/>
-              <span>Compartir</span>
-            </button>
           </div>
 
           <div className="space-y-2">
-            <h1 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight leading-tight break-words">
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-tight break-words">
               {product.name}
             </h1>
             <div className="flex flex-wrap items-center gap-2">
@@ -179,6 +174,21 @@ export function ProductDetailView({ product, relatedProducts = [] }: ProductDeta
             </div>
           </div>
 
+          {/* Precio dual prominente para móvil (< 768px) */}
+          <div className="md:hidden rounded-xl bg-[#F7F8FA] border border-slate-200/80 px-3.5 py-3 space-y-0.5 tabular-nums">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block">
+              {priceContextLabel}
+            </span>
+            <p className="inline-flex items-start text-3xl font-black text-[#0F172A] tracking-tight leading-none">
+              <span className="text-[0.58em] font-extrabold mr-0.5 mt-[0.12em]">$</span>
+              <span>{intPart}</span>
+              <span className="text-[0.55em] font-extrabold ml-0.5 mt-[0.12em]">.{decPart}</span>
+            </p>
+            <p className="text-sm font-extrabold text-slate-600">
+              {totalSelectionPrices.vesFormatted} <span className="text-slate-500 font-bold">BCV</span>
+            </p>
+          </div>
+
           <ProductPresentationSelector
             product={product}
             mode={mode}
@@ -189,11 +199,13 @@ export function ProductDetailView({ product, relatedProducts = [] }: ProductDeta
             onModeSwitch={handleModeSwitch}
           />
 
-          <ProductDetailSpecsTable product={product} mode={mode} unitsPerBox={unitsPerBox} />
+          <div className="hidden md:block">
+            <ProductDetailSpecsTable product={product} mode={mode} unitsPerBox={unitsPerBox} />
+          </div>
         </section>
 
-        {/* Columna 3: Sticky Buy Box Bimonetaria + Métodos de Pago */}
-        <aside className="lg:col-span-4 lg:sticky lg:top-28 min-w-0">
+        {/* Columna 3: Buy Box completa para Tablet/Desktop (>= 768px) */}
+        <aside className="hidden md:block lg:col-span-4 lg:sticky lg:top-28 min-w-0">
           <ProductDetailBuyBox
             mode={mode}
             unitsPerBox={unitsPerBox}
@@ -207,6 +219,7 @@ export function ProductDetailView({ product, relatedProducts = [] }: ProductDeta
             totalUsdFormatted={totalSelectionPrices.usdFormatted}
             totalVesFormatted={totalSelectionPrices.vesFormatted}
             transferActive={storeConfig?.transferencia_activa !== false}
+            purchasesPaused={schedule.purchasesDisabledByAdmin}
             onQuantityChange={setQuantity}
             onAddToCart={handleAddToCart}
             onDirectBuy={handleDirectBuy}
@@ -214,7 +227,25 @@ export function ProductDetailView({ product, relatedProducts = [] }: ProductDeta
         </aside>
       </div>
 
-      <ProductDetailExtraSection product={product} relatedProducts={relatedProducts} />
+      <ProductDetailExtraSection
+        product={product}
+        mode={mode}
+        unitsPerBox={unitsPerBox}
+        transferActive={storeConfig?.transferencia_activa !== false}
+        relatedProducts={relatedProducts}
+      />
+
+      <ProductMobileStickyBar
+        safeQuantity={safeQuantity}
+        currentMax={currentMax}
+        allowBackorder={product.allowBackorder}
+        isOutOfStock={isOutOfStock}
+        isAdded={isAdded}
+        purchasesPaused={schedule.purchasesDisabledByAdmin}
+        onQuantityChange={setQuantity}
+        onAddToCart={handleAddToCart}
+        onDirectBuy={handleDirectBuy}
+      />
     </div>
   );
 }

@@ -70,7 +70,7 @@ export function HeroBanner({
                 {hero.badgeTexto}
               </span>
 
-              <h1 className="font-sans text-[22px] sm:text-[clamp(1.85rem,4vw,3.1rem)] font-black tracking-tight leading-[1.12] uppercase">
+              <h1 className="font-sans text-[22px] sm:text-[clamp(1.85rem,4vw,3.1rem)] font-extrabold tracking-[-0.015em] leading-[1.14] uppercase">
                 <span className="block text-white">{hero.primaryTitle}</span>
                 {hero.highlightedTitle && (
                   <span className="block text-[#EB9C53] mt-1">{hero.highlightedTitle}</span>

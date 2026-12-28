@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { BentoCardNode, Product } from '@/types';
 import { useCountdown } from '@/hooks/useCountdown';
 import { useIsHydrated } from '@/hooks/useIsHydrated';
@@ -8,7 +8,6 @@ import { useBcvStore } from '@/store/useBcvStore';
 import { useStoreConfigStore } from '@/store/useStoreConfigStore';
 import { DEFAULT_BCV_RATE } from '@/lib/currency';
 import { resolveOfficialLogo } from '@/constants/config';
-import { MobileScrollDots } from '@/components/ui';
 import { HeroFeaturedBento } from './HeroFeaturedBento';
 import {
   DeliveryActionBentoCard,
@@ -32,7 +31,6 @@ export function HeroBentoCards({
   withHeroOverlap = true,
 }: HeroBentoCardsProps) {
   const hydrated = useIsHydrated();
-  const scrollRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
@@ -76,7 +74,6 @@ export function HeroBentoCards({
       }
     >
       <div
-        ref={scrollRef}
         className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1 scrollbar-none md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-3.5 md:pb-0"
       >
         {visibleCards.map((card) => {
@@ -119,13 +116,6 @@ export function HeroBentoCards({
           return <GenericLinkBentoCard key={card.id} card={card} />;
         })}
       </div>
-
-      <MobileScrollDots
-        scrollRef={scrollRef}
-        itemCount={visibleCards.length}
-        hiddenAbove="md"
-        hintLabel="Desliza"
-      />
     </div>
   );
 }

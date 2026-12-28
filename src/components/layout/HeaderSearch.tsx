@@ -12,7 +12,7 @@ import { useSearchUserIdentity } from '@/hooks/useSearchUserIdentity';
 import { resolveOfficialLogo } from '@/constants/config';
 import { HeaderSearchDropdown } from './HeaderSearchDropdown';
 
-export function HeaderSearch() {
+export function HeaderSearch({ inputId }: { inputId?: string }) {
   const router = useRouter();
   const bcvRate = useBcvStore((state) => state.rateInfo.rate);
   const storeConfig = useStoreConfigStore((state) => state.config);
@@ -107,6 +107,7 @@ export function HeaderSearch() {
         className="flex items-center rounded-full border border-slate-200 bg-[#F7F8FA] focus-within:bg-white focus-within:border-[#0F172A] focus-within:ring-2 focus-within:ring-[#0F172A]/10 overflow-hidden transition-all"
       >
         <input
+          id={inputId}
           type="text"
           value={term}
           onChange={(e) => setTerm(e.target.value)}

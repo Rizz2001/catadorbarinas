@@ -134,7 +134,13 @@ export default function CheckoutPage() {
               onClick={handleNextFromStep1}
               className="w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 rounded-full bg-catador-blue hover:bg-catador-blue-dark disabled:bg-slate-300 disabled:cursor-not-allowed px-6 py-3 text-sm font-extrabold text-white shadow-sm transition-all cursor-pointer"
             >
-              <span>{schedule.isOpen ? 'Continuar al Pago' : 'Fuera de horario (8:00 AM – 8:40 PM)'}</span>
+              <span>
+                {schedule.isOpen
+                  ? 'Continuar al Pago'
+                  : schedule.purchasesDisabledByAdmin
+                  ? 'Compras web pausadas temporalmente'
+                  : 'Fuera de horario (8:00 AM – 8:40 PM)'}
+              </span>
               <ArrowRight className="h-4 w-4" strokeWidth={2} />
             </button>
           </div>

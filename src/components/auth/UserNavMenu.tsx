@@ -10,7 +10,9 @@ import { Database } from '@/types/supabase';
 
 type PerfilRow = Database['public']['Tables']['perfiles']['Row'];
 
-export function UserNavMenu() {
+import { cn } from '@/lib/utils';
+
+export function UserNavMenu({ iconOnlyMobile = false }: { iconOnlyMobile?: boolean }) {
   const router = useRouter();
   const [user, setUser] = useState<{ id: string; email?: string } | null>(null);
   const [perfil, setPerfil] = useState<PerfilRow | null>(null);
@@ -99,11 +101,17 @@ export function UserNavMenu() {
     return (
       <Link
         href="/login"
-        className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-[#F7F8FA] px-3 sm:px-3.5 h-10 sm:min-h-[44px] text-xs font-extrabold text-slate-800 hover:border-catador-blue hover:text-catador-blue transition-colors"
+        aria-label="Iniciar sesión"
+        className={cn(
+          'flex items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-[#F7F8FA] text-xs font-extrabold text-slate-800 hover:border-catador-blue hover:text-catador-blue transition-colors shrink-0',
+          iconOnlyMobile
+            ? 'h-9 w-9 md:w-auto md:px-3.5 md:min-h-[44px]'
+            : 'px-3 sm:px-3.5 h-10 sm:min-h-[44px]'
+        )}
       >
-        <User className="h-4 w-4 shrink-0" strokeWidth={1.5}/>
-        <span className="hidden sm:inline">Iniciar Sesión</span>
-        <span className="sm:hidden text-xs">Entrar</span>
+        <User className="h-4 w-4 shrink-0" strokeWidth={1.75}/>
+        <span className={iconOnlyMobile ? 'hidden md:inline' : 'hidden sm:inline'}>Iniciar Sesión</span>
+        {!iconOnlyMobile && <span className="sm:hidden text-xs">Entrar</span>}
       </Link>
     );
   }
@@ -118,12 +126,23 @@ export function UserNavMenu() {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-1.5 sm:gap-2 rounded-full border border-slate-200 bg-[#F7F8FA] px-2 sm:px-3 h-10 sm:min-h-[44px] text-xs font-bold text-slate-800 hover:border-catador-blue transition-colors cursor-pointer"
+        aria-label="Menú de cuenta"
+        className={cn(
+          'flex items-center justify-center gap-1.5 sm:gap-2 rounded-full border border-slate-200 bg-[#F7F8FA] text-xs font-bold text-slate-800 hover:border-catador-blue transition-colors cursor-pointer shrink-0',
+          iconOnlyMobile
+            ? 'h-9 w-9 md:w-auto md:px-3 md:min-h-[44px]'
+            : 'px-2 sm:px-3 h-10 sm:min-h-[44px]'
+        )}
       >
         <div className="h-6 w-6 shrink-0 rounded-full bg-catador-blue text-white flex items-center justify-center text-[10px] font-black uppercase border border-catador-amber-oak/50">
           {rawDisplayName.charAt(0)}
         </div>
-        <span className="max-w-[42px] xs:max-w-[65px] sm:max-w-[110px] truncate text-[10px] xs:text-[11px] sm:text-xs">
+        <span
+          className={cn(
+            'max-w-[42px] xs:max-w-[65px] sm:max-w-[110px] truncate text-[10px] xs:text-[11px] sm:text-xs',
+            iconOnlyMobile && 'hidden md:inline'
+          )}
+        >
           <span className="sm:hidden">{firstName}</span>
           <span className="hidden sm:inline">{rawDisplayName}</span>
         </span>

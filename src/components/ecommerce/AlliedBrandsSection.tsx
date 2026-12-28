@@ -1,11 +1,9 @@
 'use client';
 
-import { useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ChevronRight } from 'lucide-react';
 import { AlliedBrand } from '@/types';
-import { MobileScrollDots } from '@/components/ui';
 
 interface AlliedBrandsSectionProps {
   brands: AlliedBrand[];
@@ -16,7 +14,6 @@ export function AlliedBrandsSection({
   brands,
   title = 'Empresas y Marcas Aliadas Oficiales',
 }: AlliedBrandsSectionProps) {
-  const scrollRef = useRef<HTMLDivElement>(null);
   if (!brands || brands.length < 6) return null;
 
   return (
@@ -40,7 +37,6 @@ export function AlliedBrandsSection({
       </div>
 
       <div
-        ref={scrollRef}
         className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1 scrollbar-none sm:grid sm:grid-cols-3 lg:grid-cols-6 sm:gap-3 sm:pb-0"
       >
         {brands.map((brand) => {
@@ -87,13 +83,6 @@ export function AlliedBrandsSection({
           );
         })}
       </div>
-
-      <MobileScrollDots
-        scrollRef={scrollRef}
-        itemCount={brands.length}
-        hiddenAbove="sm"
-        hintLabel="Ver marcas"
-      />
     </section>
   );
 }

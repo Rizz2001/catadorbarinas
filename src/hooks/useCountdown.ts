@@ -10,12 +10,29 @@ export interface TimeLeft {
   isExpired: boolean;
 }
 
-function calculateTimeLeft(targetDate: string | Date): TimeLeft {
-  const difference = new Date(targetDate).getTime() - new Date().getTime();
+function getEndOfCaracasDayMs(now: Date): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'America/Caracas',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now);
 
-  if (difference <= 0) {
-    return { days: 0, hours: 0, minutes: 0, seconds: 0, isExpired: true };
-  }
+  const h = Number(parts.find((p) => p.type === 'hour')?.value ?? '0');
+  const m = Number(parts.find((p) => p.type === 'minute')?.value ?? '0');
+  const s = Number(parts.find((p) => p.type === 'second')?.value ?? '0');
+  const elapsedTodayMs = (h * 3600 + m * 60 + s) * 1000;
+  const fullDayMs = 24 * 3600 * 1000;
+  return now.getTime() + Math.max(1000, fullDayMs - elapsedTodayMs);
+}
+
+function calculateTimeLeft(targetDate: string | Date): TimeLeft {
+  const now = new Date();
+  const parsedMs = targetDate ? new Date(targetDate).getTime() : NaN;
+  const fallbackToDailyCycle = !Number.isFinite(parsedMs) || parsedMs <= now.getTime();
+  const targetMs = fallbackToDailyCycle ? getEndOfCaracasDayMs(now) : parsedMs;
+  const difference = Math.max(0, targetMs - now.getTime());
 
   return {
     days: Math.floor(difference / (1000 * 60 * 60 * 24)),
@@ -30,11 +47,14 @@ export function useCountdown(targetDate: string | Date): TimeLeft {
   const [timeLeft, setTimeLeft] = useState<TimeLeft>(() => calculateTimeLeft(targetDate));
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft(calculateTimeLeft(targetDate));
-    }, 1000);
+    const sync = () => setTimeLeft(calculateTimeLeft(targetDate));
+    const immediate = window.setTimeout(sync, 0);
+    const timer = window.setInterval(sync, 1000);
 
-    return () => clearInterval(timer);
+    return () => {
+      window.clearTimeout(immediate);
+      window.clearInterval(timer);
+    };
   }, [targetDate]);
 
   return timeLeft;

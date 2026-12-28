@@ -50,8 +50,8 @@ export function HeaderSearchTrends() {
           ))}
         </div>
       ) : (
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-          <span className="font-black text-catador-blue uppercase tracking-wider text-xs shrink-0">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
+          <span className="font-black text-catador-blue uppercase tracking-wider text-[11px] shrink-0">
             POPULAR:
           </span>
           {POPULAR_SEARCHES.map((item, idx) => (

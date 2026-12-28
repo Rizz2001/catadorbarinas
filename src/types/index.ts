@@ -169,6 +169,8 @@ export interface StoreConfig {
   catalogo_titulo?: string | null;
   catalogo_subtitulo?: string | null;
   permitir_venta_sin_stock_global?: boolean;
+  compras_web_activas?: boolean;
+  compras_pausadas_mensaje?: string | null;
   tienda_lat?: number;
   tienda_lng?: number;
   delivery_corta_usd?: number;

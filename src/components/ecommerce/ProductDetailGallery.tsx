@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { Heart } from 'lucide-react';
+import { Heart, Share2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface ProductDetailGalleryProps {
@@ -14,6 +14,7 @@ interface ProductDetailGalleryProps {
   isFav: boolean;
   onSelectImage: (img: string) => void;
   onToggleFavorite: () => void;
+  onShare: () => void;
   onImageError: () => void;
 }
 
@@ -27,6 +28,7 @@ export function ProductDetailGallery({
   isFav,
   onSelectImage,
   onToggleFavorite,
+  onShare,
   onImageError,
 }: ProductDetailGalleryProps) {
   return (
@@ -64,19 +66,31 @@ export function ProductDetailGallery({
           </span>
         ) : null}
 
-        <button
-          type="button"
-          onClick={onToggleFavorite}
-          className={cn(
-            'absolute top-3.5 right-3.5 z-10 flex h-10 w-10 items-center justify-center rounded-full border transition-all active:scale-95 cursor-pointer',
-            isFav
-              ? 'bg-red-50 border-red-200 text-red-500'
-              : 'bg-white border-slate-200 text-slate-400 hover:text-red-500'
-          )}
-          aria-label={isFav ? 'Quitar de favoritos' : 'Agregar a favoritos'}
-        >
-          <Heart className={cn('h-4 w-4', isFav && 'fill-current')} strokeWidth={1.5}/>
-        </button>
+        <div className="absolute top-3.5 right-3.5 z-10 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onShare}
+            aria-label="Compartir producto por WhatsApp"
+            title="Compartir por WhatsApp"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-[#0F172A] hover:border-[#001754] hover:text-[#001754] shadow-xs transition-all active:scale-95 cursor-pointer"
+          >
+            <Share2 className="h-4 w-4" strokeWidth={1.75} />
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleFavorite}
+            className={cn(
+              'flex h-10 w-10 items-center justify-center rounded-full border shadow-xs transition-all active:scale-95 cursor-pointer',
+              isFav
+                ? 'bg-red-50 border-red-200 text-red-500'
+                : 'bg-white border-slate-200 text-slate-400 hover:text-red-500'
+            )}
+            aria-label={isFav ? 'Quitar de favoritos' : 'Agregar a favoritos'}
+          >
+            <Heart className={cn('h-4 w-4', isFav && 'fill-current')} strokeWidth={1.75}/>
+          </button>
+        </div>
 
         <Image
           src={activeImage}

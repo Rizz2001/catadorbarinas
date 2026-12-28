@@ -61,8 +61,8 @@ export function ScrollReveal({ children, className, delayMs = 0 }: ScrollRevealP
       ref={ref}
       style={{ transitionDelay: hasEntered && delayMs > 0 ? `${delayMs}ms` : undefined }}
       className={cn(
-        'transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform',
-        hasEntered ? 'opacity-100 translate-y-0' : 'opacity-90 translate-y-3',
+        'transition-[opacity,transform] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]',
+        hasEntered ? 'opacity-100 translate-y-0' : 'opacity-95 translate-y-2 will-change-transform',
         className
       )}
     >

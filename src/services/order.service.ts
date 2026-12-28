@@ -306,7 +306,8 @@ async function resolveAndValidateOrderItems(
  * todo precio, tasa BCV, stock y costo de envío se recalcula en el servidor.
  */
 export async function createOrder(payload: CreateOrderPayload): Promise<PedidoConDetalles> {
-  const schedule = getStoreScheduleStatus();
+  const storeConfig = await fetchActiveStoreConfig();
+  const schedule = getStoreScheduleStatus(new Date(), storeConfig);
   if (!schedule.isOpen) {
     throw new OrderError(schedule.closedMessage, 403);
   }
@@ -337,7 +338,6 @@ export async function createOrder(payload: CreateOrderPayload): Promise<PedidoCo
     );
   }
 
-  const storeConfig = await fetchActiveStoreConfig();
   assertPaymentMethodEnabled(payload.pago?.metodoPago, storeConfig);
   const tasaBcv = await resolveAuthoritativeBcvRate(storeConfig);
 

@@ -7,6 +7,7 @@ import { Home, LayoutGrid, Tag, ShoppingBag, User, ArrowRight, ChevronUp } from 
 import { useCartStore } from '@/store/useCartStore';
 import { useCartTotals } from '@/hooks/useCartTotals';
 import { useAuthSession } from '@/hooks/useAuthSession';
+import { useStoreSchedule } from '@/hooks/useStoreSchedule';
 import { CheckoutAuthBottomSheet } from '@/components/checkout/CheckoutAuthBottomSheet';
 import { formatUsd, formatVes } from '@/lib/currency';
 import { cn } from '@/lib/utils';
@@ -17,9 +18,14 @@ export function BottomNav() {
   const { openCart, isOpen } = useCartStore();
   const { itemCount, subtotalUsd, subtotalVes } = useCartTotals();
   const { isAuthenticated } = useAuthSession();
+  const schedule = useStoreSchedule();
   const [showAuthSheet, setShowAuthSheet] = useState(false);
 
-  if (pathname.startsWith('/admin') || pathname === '/checkout') {
+  if (
+    pathname.startsWith('/admin') ||
+    pathname === '/checkout' ||
+    pathname.startsWith('/producto/')
+  ) {
     return null;
   }
 
@@ -71,17 +77,19 @@ export function BottomNav() {
 
             <button
               type="button"
+              disabled={schedule.purchasesDisabledByAdmin}
               onClick={() => {
+                if (schedule.purchasesDisabledByAdmin) return;
                 if (isAuthenticated === false) {
                   setShowAuthSheet(true);
                   return;
                 }
                 router.push('/checkout');
               }}
-              className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-catador-blue hover:bg-catador-blue-light border border-white/15 px-4 py-2.5 text-xs font-extrabold text-white active:scale-95 transition-all cursor-pointer"
+              className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-catador-blue hover:bg-catador-blue-light disabled:bg-slate-600 disabled:text-slate-300 disabled:cursor-not-allowed border border-white/15 px-4 py-2.5 text-xs font-extrabold text-white active:scale-95 transition-all cursor-pointer"
             >
-              <span>Pagar</span>
-              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5}/>
+              <span>{schedule.purchasesDisabledByAdmin ? 'Pausado' : 'Pagar'}</span>
+              {!schedule.purchasesDisabledByAdmin && <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5}/>}
             </button>
           </div>
         </div>
