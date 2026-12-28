@@ -45,5 +45,10 @@ export function useGpsLocator(onLocated: (lat: number, lng: number) => void) {
     );
   };
 
-  return { locatingGps, gpsStatus, gpsError, detectGps };
+  const clearGpsMessages = () => {
+    setGpsStatus(null);
+    setGpsError(null);
+  };
+
+  return { locatingGps, gpsStatus, gpsError, detectGps, clearGpsMessages };
 }

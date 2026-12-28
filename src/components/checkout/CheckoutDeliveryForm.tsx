@@ -40,7 +40,7 @@ export function CheckoutDeliveryForm({
   bcvRate = 1,
   storeAddress = 'C.C. Ciudad Catador Local N1 · Barinas',
 }: CheckoutDeliveryFormProps) {
-  const { locatingGps, gpsStatus, gpsError, detectGps } = useGpsLocator((lat, lng) => {
+  const { locatingGps, gpsStatus, gpsError, detectGps, clearGpsMessages } = useGpsLocator((lat, lng) => {
     onChange({
       latitud: lat,
       longitud: lng,
@@ -93,6 +93,24 @@ export function CheckoutDeliveryForm({
               gpsStatus={gpsStatus}
               gpsError={gpsError}
               onDetectGps={detectGps}
+              onApplyManualGps={(lat, lng) => {
+                clearGpsMessages();
+                onChange({
+                  latitud: lat,
+                  longitud: lng,
+                  direccion: `Ubicación GPS (${lat.toFixed(6)}, ${lng.toFixed(6)})`,
+                  zonaBarinas: '',
+                });
+              }}
+              onClearGps={() => {
+                clearGpsMessages();
+                onChange({
+                  latitud: null,
+                  longitud: null,
+                  direccion: '',
+                  zonaBarinas: '',
+                });
+              }}
             />
           )
         ) : (

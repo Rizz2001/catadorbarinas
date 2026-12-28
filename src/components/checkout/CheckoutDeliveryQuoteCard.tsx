@@ -1,9 +1,11 @@
 'use client';
 
-import { Bike, Truck, Navigation, Loader2, ExternalLink, ChevronDown, CheckCircle2, AlertCircle } from 'lucide-react';
+import { useState } from 'react';
+import { AlertCircle, Bike, CheckCircle2, ChevronDown, ExternalLink, Loader2, MapPin, Navigation, RotateCcw, Truck } from 'lucide-react';
 import { DeliveryQuoteResult } from '@/types';
 import { formatUsd, formatVes } from '@/lib/currency';
 import { cn } from '@/lib/utils';
+import { CheckoutGpsChangePanel } from './CheckoutGpsChangePanel';
 
 interface CheckoutDeliveryQuoteCardProps {
   deliveryQuote: DeliveryQuoteResult;
@@ -15,10 +17,13 @@ interface CheckoutDeliveryQuoteCardProps {
   gpsStatus: string | null;
   gpsError?: string | null;
   onDetectGps: () => void;
+  onApplyManualGps: (lat: number, lng: number) => void;
+  onClearGps: () => void;
 }
 
 /**
- * Muestra la captura obligatoria de ubicación GPS y la tarifa exacta calculada desde el Bodegón.
+ * Muestra la captura obligatoria de ubicación GPS, permite cambiar a otra dirección GPS
+ * manualmente o volver a detectar, y calcula la tarifa exacta desde el Bodegón.
  */
 export function CheckoutDeliveryQuoteCard({
   deliveryQuote,
@@ -30,7 +35,11 @@ export function CheckoutDeliveryQuoteCard({
   gpsStatus,
   gpsError = null,
   onDetectGps,
+  onApplyManualGps,
+  onClearGps,
 }: CheckoutDeliveryQuoteCardProps) {
+  const [showChangePanel, setShowChangePanel] = useState(false);
+
   return (
     <div
       className={cn(
@@ -68,30 +77,41 @@ export function CheckoutDeliveryQuoteCard({
               </div>
             ) : (
               <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
-                Comparte tu ubicación actual por GPS para saber dónde entregar y calcular el envío exacto.
+                Comparte tu ubicación actual por GPS o pega otro enlace/coordenadas para calcular el envío exacto.
               </p>
             )}
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onDetectGps}
-          disabled={locatingGps}
-          className={cn(
-            'inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] rounded-full font-bold text-xs transition-colors cursor-pointer shrink-0',
-            hasGps
-              ? 'border border-slate-200 bg-white hover:bg-slate-50 text-catador-blue'
-              : 'bg-catador-blue hover:bg-catador-blue-dark text-white shadow-xs'
-          )}
-        >
-          {locatingGps ? (
-            <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
-          ) : (
-            <Navigation className="h-4 w-4" strokeWidth={1.75} />
-          )}
-          <span>{locatingGps ? 'Ubicando GPS...' : hasGps ? 'Actualizar GPS' : 'Compartir Ubicación GPS'}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onDetectGps}
+            disabled={locatingGps}
+            className={cn(
+              'inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] rounded-full font-bold text-xs transition-colors cursor-pointer shrink-0',
+              hasGps
+                ? 'border border-slate-200 bg-white hover:bg-slate-50 text-catador-blue'
+                : 'bg-catador-blue hover:bg-catador-blue-dark text-white shadow-xs'
+            )}
+          >
+            {locatingGps ? (
+              <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
+            ) : (
+              <Navigation className="h-4 w-4" strokeWidth={1.75} />
+            )}
+            <span>{locatingGps ? 'Ubicando GPS...' : hasGps ? 'Actualizar GPS' : 'Compartir Ubicación GPS'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowChangePanel((prev) => !prev)}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 min-h-[42px] rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition-colors cursor-pointer shrink-0"
+          >
+            <MapPin className="h-3.5 w-3.5 text-catador-blue" strokeWidth={1.75} />
+            <span>{hasGps ? 'Cambiar dirección GPS' : 'Pegar otra ubicación'}</span>
+          </button>
+        </div>
       </div>
 
       {hasGps && latitud && longitud && (
@@ -100,16 +120,38 @@ export function CheckoutDeliveryQuoteCard({
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
             <span>{gpsStatus || `Pin GPS confirmado (${latitud}, ${longitud})`}</span>
           </span>
-          <a
-            href={`https://maps.google.com/?q=${latitud},${longitud}`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 font-bold text-catador-blue hover:underline shrink-0"
-          >
-            <span>Verificar en Google Maps</span>
-            <ExternalLink className="h-3 w-3" strokeWidth={1.75} />
-          </a>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <a
+              href={`https://maps.google.com/?q=${latitud},${longitud}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 font-bold text-catador-blue hover:underline"
+            >
+              <span>Verificar en Google Maps</span>
+              <ExternalLink className="h-3 w-3" strokeWidth={1.75} />
+            </a>
+            <button
+              type="button"
+              onClick={() => {
+                onClearGps();
+                setShowChangePanel(true);
+              }}
+              className="inline-flex items-center gap-1 font-bold text-rose-600 hover:text-rose-800 cursor-pointer"
+            >
+              <RotateCcw className="h-3 w-3" strokeWidth={1.75} />
+              <span>Cambiar</span>
+            </button>
+          </div>
         </div>
+      )}
+
+      {showChangePanel && (
+        <CheckoutGpsChangePanel
+          hasGps={hasGps}
+          onApplyManualGps={onApplyManualGps}
+          onClearGps={onClearGps}
+          onClose={() => setShowChangePanel(false)}
+        />
       )}
 
       {gpsError && (
@@ -135,18 +177,10 @@ export function CheckoutDeliveryQuoteCard({
             <p>Las tarifas se calculan automáticamente según los km exactos desde el Bodegón hasta tu pin GPS.</p>
           )}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1">
-            <span className="p-1.5 rounded-lg bg-white border border-gray-100">
-              0–3 km: <strong>$1.50</strong>
-            </span>
-            <span className="p-1.5 rounded-lg bg-white border border-gray-100">
-              3–6 km: <strong>$2.50</strong>
-            </span>
-            <span className="p-1.5 rounded-lg bg-white border border-gray-100">
-              6–9 km: <strong>$3.50</strong>
-            </span>
-            <span className="p-1.5 rounded-lg bg-white border border-gray-100">
-              9–12 km: <strong>$4.50</strong>
-            </span>
+            <span className="p-1.5 rounded-lg bg-white border border-gray-100">0–3 km: <strong>$1.50</strong></span>
+            <span className="p-1.5 rounded-lg bg-white border border-gray-100">3–6 km: <strong>$2.50</strong></span>
+            <span className="p-1.5 rounded-lg bg-white border border-gray-100">6–9 km: <strong>$3.50</strong></span>
+            <span className="p-1.5 rounded-lg bg-white border border-gray-100">9–12 km: <strong>$4.50</strong></span>
           </div>
           <p className="text-[10px] text-slate-400">
             20+ km: $0.45/km. Pedidos de alto volumen se despachan en vehículo de carga.

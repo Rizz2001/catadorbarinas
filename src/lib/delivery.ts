@@ -25,6 +25,46 @@ export function hasValidGpsCoordinates(lat?: unknown, lng?: unknown): boolean {
 }
 
 /**
+ * Extrae latitud y longitud desde texto libre ("lat, lng") o enlaces completos de Google Maps.
+ */
+export function parseGpsCoordinatesInput(
+  raw: string
+): { lat: number; lng: number } | { error: string } {
+  const value = raw.trim();
+  if (!value) {
+    return { error: 'Pega un enlace de Google Maps o escribe las coordenadas (ej: 8.6135, -70.2412).' };
+  }
+
+  if (/maps\.app\.goo\.gl|goo\.gl\/maps/i.test(value)) {
+    return {
+      error:
+        'Los enlaces cortos (maps.app.goo.gl) ocultan las coordenadas. Ábrelo en tu navegador y pega el enlace largo o los números (ej: 8.6135, -70.2412).',
+    };
+  }
+
+  const patterns = [
+    /[?&](?:q|query|ll|destination)=(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/i,
+    /@(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/,
+    /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/,
+    /(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)/,
+  ];
+
+  for (const regex of patterns) {
+    const match = value.match(regex);
+    if (!match) continue;
+    const lat = Number(parseFloat(match[1]).toFixed(6));
+    const lng = Number(parseFloat(match[2]).toFixed(6));
+    if (hasValidGpsCoordinates(lat, lng)) {
+      return { lat, lng };
+    }
+  }
+
+  return {
+    error: 'No reconocimos coordenadas válidas. Usa el formato 8.6135, -70.2412 o pega el enlace completo de Google Maps.',
+  };
+}
+
+/**
  * Calcula la distancia vial estimada en kilómetros entre dos coordenadas GPS (Fórmula de Haversine × factor vial urbano 1.25)
  */
 export function calculateDistanceKm(

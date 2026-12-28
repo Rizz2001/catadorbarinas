@@ -177,7 +177,10 @@ export function useCheckoutFlow() {
   const handleDeliveryChange = (updated: Partial<DeliveryDataState>) => {
     const store = useDeliveryStore.getState();
     if (updated.tipoEntrega) store.setDeliveryType(updated.tipoEntrega);
-    if (typeof updated.latitud === 'number' && typeof updated.longitud === 'number') {
+    if (updated.latitud === null || updated.longitud === null) {
+      store.clearGpsLocation();
+      store.setManualAddress('');
+    } else if (typeof updated.latitud === 'number' && typeof updated.longitud === 'number') {
       store.setGpsLocation(updated.latitud, updated.longitud, updated.direccion);
     }
     setDeliveryData((prev) => ({ ...prev, ...updated }));
