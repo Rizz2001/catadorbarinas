@@ -125,9 +125,10 @@ export async function getCatalogCategoriesServer(): Promise<QuickCategory[]> {
 }
 
 /**
- * Obtiene la configuración del negocio directamente en el Servidor (Cache 60s, opcional bypass)
+ * Obtiene la configuración del negocio directamente desde Supabase en el Servidor
+ * sin caché prolongada en memoria para evitar desfases de tasa BCV manual o estado de compras entre instancias.
  */
-export async function getStoreConfigServer(bypassCache = false): Promise<StoreConfig | null> {
+export async function getStoreConfigServer(bypassCache = true): Promise<StoreConfig | null> {
   const now = Date.now();
   if (!bypassCache && cachedConfig && cachedConfig.expiresAt > now) {
     return cachedConfig.data;
@@ -146,7 +147,7 @@ export async function getStoreConfigServer(bypassCache = false): Promise<StoreCo
       return null;
     }
     const cfg = data as StoreConfig;
-    cachedConfig = { data: cfg, expiresAt: now + 60000 };
+    cachedConfig = { data: cfg, expiresAt: now + 3000 };
     return cfg;
   } catch (err) {
     console.error('Error cargando configuración en servidor:', err);

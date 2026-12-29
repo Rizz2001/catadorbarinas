@@ -65,6 +65,8 @@ export function useCheckoutFlow() {
 
   useEffect(() => {
     let active = true;
+    void useBcvStore.getState().fetchRate(true);
+    void useStoreConfigStore.getState().fetchConfig(true);
     async function loadAuthAndReconcileCart() {
       const currentItems = useCartStore.getState().items;
       if (currentItems.length > 0) {

@@ -2,20 +2,18 @@
 
 import { Loader2, Users } from 'lucide-react';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
-import { Database } from '@/types/supabase';
+import { AdminUserView } from '@/types/admin-users';
 import { AdminUserMobileCard } from './AdminUserMobileCard';
 import { AdminUserDesktopRow } from './AdminUserDesktopRow';
 
-type PerfilRow = Database['public']['Tables']['perfiles']['Row'];
-
 interface AdminUsersTableProps {
-  users: PerfilRow[];
+  users: AdminUserView[];
   loading: boolean;
   updatingId: string | null;
   onRoleChange: (userId: string, newRole: string) => void;
-  onEdit: (user: PerfilRow) => void;
-  onToggleSuspend: (user: PerfilRow) => void;
-  onDelete: (user: PerfilRow) => void;
+  onEdit: (user: AdminUserView) => void;
+  onToggleSuspend: (user: AdminUserView) => void;
+  onDelete: (user: AdminUserView) => void;
 }
 
 /**

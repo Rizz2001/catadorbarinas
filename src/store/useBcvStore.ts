@@ -17,7 +17,7 @@ interface BcvStoreState {
   setRate: (rate: number, source?: 'BCV' | 'Oficial') => void;
 }
 
-const CLIENT_FRESH_TTL_MS = 60 * 1000;
+const CLIENT_FRESH_TTL_MS = 10 * 1000;
 let inFlightFetch: Promise<void> | null = null;
 let inFlightForced = false;
 let requestSequence = 0;
@@ -31,6 +31,7 @@ export const useBcvStore = create<BcvStoreState>()(
         source: 'BCV',
         changePercentage: 0,
       },
+      // No se persiste en localStorage: cada recarga o pestaña nueva revalida en servidor de inmediato
       lastSyncedAt: 0,
       isLoading: false,
       error: null,
@@ -48,7 +49,6 @@ export const useBcvStore = create<BcvStoreState>()(
           return;
         }
 
-        // Deduplicar peticiones simultáneas del mismo nivel; un force=true nunca se descarta
         if (inFlightFetch && (!force || inFlightForced)) {
           return inFlightFetch;
         }
@@ -59,7 +59,7 @@ export const useBcvStore = create<BcvStoreState>()(
 
         const promise = (async () => {
           try {
-            const url = force ? `/api/bcv?force=1&t=${Date.now()}` : '/api/bcv';
+            const url = `/api/bcv?${force ? 'force=1&' : ''}t=${Date.now()}`;
             const res = await fetch(url, { cache: 'no-store' });
             if (!res.ok) {
               throw new Error(`HTTP ${res.status}`);
@@ -73,7 +73,6 @@ export const useBcvStore = create<BcvStoreState>()(
             const currentRate = get().rateInfo.rate;
             const hasValidLiveRate = currentRate > 0 && currentRate !== DEFAULT_BCV_RATE;
 
-            // Si upstream falló con fallback de emergencia y ya tenemos tasa válida, conservarla
             if (data.fallback && hasValidLiveRate && data.rate === DEFAULT_BCV_RATE) {
               set({
                 isLoading: false,
@@ -136,7 +135,6 @@ export const useBcvStore = create<BcvStoreState>()(
       name: 'gran-catador-bcv',
       partialize: (state) => ({
         rateInfo: state.rateInfo,
-        lastSyncedAt: state.lastSyncedAt,
       }),
     }
   )

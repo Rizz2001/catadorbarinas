@@ -1,5 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin, createClientForServer } from '@/lib/supabase/server';
+import {
+  buildEnrichedAdminUsers,
+  findAllAuthUsersMap,
+} from '@/services/user-identity.server';
+import { Database } from '@/types/supabase';
+
+type PerfilRow = Database['public']['Tables']['perfiles']['Row'];
 
 export const dynamic = 'force-dynamic';
 
@@ -22,16 +29,33 @@ export async function GET() {
     return NextResponse.json({ error: 'Permisos insuficientes' }, { status: 403 });
   }
 
-  const { data: users, error } = await supabaseAdmin
-    .from('perfiles')
-    .select('*')
-    .order('created_at', { ascending: false });
+  const [{ data: users, error }, authMap, { data: pedidoUsers }] = await Promise.all([
+    supabaseAdmin
+      .from('perfiles')
+      .select('*')
+      .order('created_at', { ascending: false }),
+    findAllAuthUsersMap(supabaseAdmin),
+    supabaseAdmin.from('pedidos').select('usuario_id'),
+  ]);
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  return NextResponse.json({ users });
+  const orderCounts = new Map<string, number>();
+  for (const row of pedidoUsers || []) {
+    if (row.usuario_id) {
+      orderCounts.set(row.usuario_id, (orderCounts.get(row.usuario_id) || 0) + 1);
+    }
+  }
+
+  const enrichedUsers = buildEnrichedAdminUsers(
+    (users || []) as PerfilRow[],
+    authMap,
+    orderCounts
+  );
+
+  return NextResponse.json({ users: enrichedUsers });
 }
 
 export async function PATCH(request: NextRequest) {

@@ -31,7 +31,10 @@ export default function AdminConfiguracionPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    void fetchConfig();
+    void fetchConfig(true);
+    void import('@/store/useBcvStore').then(({ useBcvStore }) =>
+      useBcvStore.getState().fetchRate(true)
+    );
   }, [fetchConfig]);
 
   useEffect(() => {

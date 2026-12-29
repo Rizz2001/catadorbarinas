@@ -4,7 +4,13 @@ import { RefreshCw, Search } from 'lucide-react';
 import { AdminPageHeader } from '@/components/admin/ui';
 import { cn } from '@/lib/utils';
 
-export type UserDirectoryFilter = 'todos' | 'cliente' | 'admin' | 'repartidor' | 'suspendido';
+export type UserDirectoryFilter =
+  | 'todos'
+  | 'cliente'
+  | 'admin'
+  | 'repartidor'
+  | 'suspendido'
+  | 'duplicados';
 
 export interface UserRoleStats {
   total: number;
@@ -12,6 +18,7 @@ export interface UserRoleStats {
   admins: number;
   repartidores: number;
   suspendidos: number;
+  duplicados: number;
 }
 
 interface AdminUsersHeaderKpisProps {
@@ -30,6 +37,7 @@ const FILTER_TABS: { key: UserDirectoryFilter; label: string }[] = [
   { key: 'admin', label: 'Admins' },
   { key: 'repartidor', label: 'Repartidores' },
   { key: 'suspendido', label: 'Suspendidos' },
+  { key: 'duplicados', label: 'Duplicados' },
 ];
 
 /**
@@ -91,6 +99,7 @@ export function AdminUsersHeaderKpis({
     if (key === 'cliente') return stats.clientes;
     if (key === 'admin') return stats.admins;
     if (key === 'repartidor') return stats.repartidores;
+    if (key === 'duplicados') return stats.duplicados;
     return stats.suspendidos;
   };
 
@@ -165,7 +174,7 @@ export function AdminUsersHeaderKpis({
           <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" strokeWidth={1.6} />
           <input
             type="text"
-            placeholder="Buscar nombre, cédula o teléfono..."
+            placeholder="Buscar nombre, correo, cédula o teléfono..."
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
             className="w-full min-h-[40px] rounded-xl border border-slate-200/90 pl-9 pr-3 py-2 text-xs sm:text-sm bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0F172A]"

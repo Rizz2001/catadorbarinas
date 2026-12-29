@@ -181,18 +181,11 @@ export async function revalidateStorefrontCache(): Promise<void> {
 // ============================================================================
 // CONFIGURACIÓN DE LA TIENDA
 // ============================================================================
-let cachedStoreConfig: { data: StoreConfig | null; expiry: number } | null = null;
-
 export function invalidateClientCmsCaches(): void {
-  cachedStoreConfig = null;
   cachedImagesMap = null;
 }
 
 export async function getStoreConfig(): Promise<StoreConfig | null> {
-  const now = Date.now();
-  if (cachedStoreConfig && cachedStoreConfig.expiry > now) {
-    return cachedStoreConfig.data;
-  }
   try {
     const { data, error } = await supabase
       .from('configuracion_tienda')
@@ -201,9 +194,7 @@ export async function getStoreConfig(): Promise<StoreConfig | null> {
       .single();
 
     if (error) throw error;
-    const result = data as StoreConfig;
-    cachedStoreConfig = { data: result, expiry: now + 20000 };
-    return result;
+    return data as StoreConfig;
   } catch (err) {
     console.error('Error cargando configuración:', err);
     return null;
@@ -211,7 +202,6 @@ export async function getStoreConfig(): Promise<StoreConfig | null> {
 }
 
 export async function updateStoreConfig(config: Partial<StoreConfig>): Promise<StoreConfig> {
-  cachedStoreConfig = null;
   const { data, error } = await supabase
     .from('configuracion_tienda')
     .upsert({

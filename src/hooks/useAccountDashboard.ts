@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
+import { saveAccountProfileAction } from '@/actions/account.actions';
 import { useDeliveryStore } from '@/store/useDeliveryStore';
 import { BARINAS_ZONE_COORDS, hasValidGpsCoordinates } from '@/lib/delivery';
 import type { PedidoConDetalles } from '@/types';
@@ -133,25 +134,24 @@ export function useAccountDashboard(initialTabParam: string | null) {
     setSaveError(null);
 
     try {
-      const payload = {
+      const res = await saveAccountProfileAction({
         nombre: formData.nombre,
         cedula: formData.cedula,
         telefono: formData.telefono,
         direccion: formData.direccion,
         latitud: formData.latitud ?? null,
         longitud: formData.longitud ?? null,
-        updated_at: new Date().toISOString(),
-      };
+      });
 
-      const { error } = perfil
-        ? await supabase.from('perfiles').update(payload).eq('id', user.id)
-        : await supabase.from('perfiles').upsert({ id: user.id, ...payload, rol: 'cliente' });
+      if (!res.success || !res.perfil) {
+        throw new Error(res.error || 'Error al guardar los datos');
+      }
 
-      if (error) throw error;
-
-      setPerfil((prev) =>
-        prev ? { ...prev, ...payload } : ({ id: user.id, ...payload, rol: 'cliente' } as PerfilRow)
-      );
+      setPerfil(res.perfil);
+      setFormData((prev) => ({
+        ...prev,
+        cedula: res.perfil?.cedula || prev.cedula,
+      }));
       useDeliveryStore.getState().applyProfileSavedLocation({
         userId: user.id,
         direccion: formData.direccion,

@@ -62,7 +62,21 @@ interface StoreConfigState {
   isLoading: boolean;
   hasLoaded: boolean;
   fetchConfig: (force?: boolean) => Promise<void>;
+  applyRealtimeConfig: (nextConfig: Partial<StoreConfig>) => Promise<void>;
   updateConfig: (patch: Partial<StoreConfig>) => Promise<StoreConfig>;
+}
+
+async function syncBcvWithStoreConfig(cfg: StoreConfig) {
+  const { useBcvStore } = await import('./useBcvStore');
+  if (
+    cfg.bcv_usar_manual &&
+    typeof cfg.bcv_tasa_manual === 'number' &&
+    cfg.bcv_tasa_manual > 0
+  ) {
+    useBcvStore.getState().setRate(cfg.bcv_tasa_manual, 'Oficial');
+  } else if (!cfg.bcv_usar_manual && useBcvStore.getState().rateInfo.source === 'Oficial') {
+    await useBcvStore.getState().fetchRate(true);
+  }
 }
 
 export const useStoreConfigStore = create<StoreConfigState>((set, get) => ({
@@ -78,20 +92,19 @@ export const useStoreConfigStore = create<StoreConfigState>((set, get) => ({
       if (data) {
         const merged = { ...DEFAULT_STORE_CONFIG, ...data };
         set({ config: merged, hasLoaded: true });
-        if (
-          merged.bcv_usar_manual &&
-          typeof merged.bcv_tasa_manual === 'number' &&
-          merged.bcv_tasa_manual > 0
-        ) {
-          const { useBcvStore } = await import('./useBcvStore');
-          useBcvStore.getState().setRate(merged.bcv_tasa_manual, 'Oficial');
-        }
+        await syncBcvWithStoreConfig(merged);
       }
     } catch (err) {
       console.error('Error sincronizando store config:', err);
     } finally {
       set({ isLoading: false });
     }
+  },
+
+  applyRealtimeConfig: async (nextConfig: Partial<StoreConfig>) => {
+    const merged = { ...get().config, ...nextConfig };
+    set({ config: merged, hasLoaded: true });
+    await syncBcvWithStoreConfig(merged);
   },
 
   updateConfig: async (patch: Partial<StoreConfig>) => {

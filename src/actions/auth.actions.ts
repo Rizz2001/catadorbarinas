@@ -9,6 +9,10 @@ import {
   isValidCedulaOrRif,
   isValidPhone,
 } from '@/lib/auth-errors';
+import {
+  findAuthUserByEmail,
+  findDuplicateIdentityOwner,
+} from '@/services/user-identity.server';
 
 export interface RegisterInput {
   email: string;
@@ -45,25 +49,6 @@ function createEphemeralAnonClient() {
       detectSessionInUrl: false,
     },
   });
-}
-
-async function findAuthUserByEmail(
-  adminClient: ReturnType<typeof getSupabaseAdmin>,
-  email: string
-) {
-  const normalized = email.trim().toLowerCase();
-  const perPage = 1000;
-  for (let page = 1; page <= 10; page++) {
-    const { data, error } = await adminClient.auth.admin.listUsers({
-      page,
-      perPage,
-    });
-    if (error || !data?.users?.length) return null;
-    const match = data.users.find((u) => u.email?.toLowerCase() === normalized);
-    if (match) return match;
-    if (data.users.length < perPage) return null;
-  }
-  return null;
 }
 
 /**
@@ -117,6 +102,20 @@ export async function registerUserAction(input: RegisterInput): Promise<Register
         success: false,
         error:
           'Este correo electrónico ya está registrado en Gran Catador. Por favor inicia sesión o recupera tu contraseña.',
+      };
+    }
+
+    // 1b. Evitar registros duplicados de la misma persona con distinto correo (por Cédula o Teléfono)
+    const identityConflict = await findDuplicateIdentityOwner({
+      adminClient,
+      cedula,
+      telefono,
+    });
+
+    if (identityConflict) {
+      return {
+        success: false,
+        error: identityConflict.message,
       };
     }
 

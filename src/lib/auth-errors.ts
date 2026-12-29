@@ -109,6 +109,33 @@ export function isValidCedulaOrRif(input: string): boolean {
 }
 
 /**
+ * Clave canónica comparable para Cédula o RIF ("V-9701316" y "9701316" => "V9701316")
+ */
+export function getCanonicalCedulaKey(input: string): string {
+  const normalized = normalizeCedulaOrRif(input);
+  return normalized.replace(/[^A-Z0-9]/g, '');
+}
+
+/**
+ * Clave canónica comparable para Teléfono venezolano ("0414-5885709" y "+584145885709" => "4145885709")
+ */
+export function getCanonicalPhoneKey(input: string): string {
+  const digits = input.replace(/\D/g, '');
+  if (digits.length < 10) return '';
+  return digits.slice(-10);
+}
+
+/**
+ * Enmascara un correo electrónico para pistas de duplicado sin exponer el dato completo
+ */
+export function maskEmailForHint(email?: string | null): string {
+  if (!email || !email.includes('@')) return '';
+  const [local, domain] = email.split('@');
+  if (local.length <= 2) return `${local[0] || '*'}***@${domain}`;
+  return `${local.slice(0, 2)}***${local.slice(-1)}@${domain}`;
+}
+
+/**
  * Valida que el teléfono tenga entre 10 y 13 dígitos (Ej: 04141234567 o +584141234567)
  */
 export function isValidPhone(input: string): boolean {

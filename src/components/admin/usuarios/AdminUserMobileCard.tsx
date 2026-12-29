@@ -1,19 +1,17 @@
 'use client';
 
-import { AlertCircle, Ban, CheckCircle2, Edit3, Loader2, MailCheck, Phone, Trash2 } from 'lucide-react';
+import { AlertTriangle, AlertCircle, Ban, CheckCircle2, Edit3, Loader2, MailCheck, Phone, Trash2 } from 'lucide-react';
 import { Badge } from '@astryxdesign/core/Badge';
-import { Database } from '@/types/supabase';
+import { AdminUserView } from '@/types/admin-users';
 import { cn } from '@/lib/utils';
 
-type PerfilRow = Database['public']['Tables']['perfiles']['Row'];
-
 interface AdminUserMobileCardProps {
-  user: PerfilRow;
+  user: AdminUserView;
   isUpdating: boolean;
   onRoleChange: (userId: string, role: string) => void;
-  onEdit: (user: PerfilRow) => void;
-  onToggleSuspend: (user: PerfilRow) => void;
-  onDelete: (user: PerfilRow) => void;
+  onEdit: (user: AdminUserView) => void;
+  onToggleSuspend: (user: AdminUserView) => void;
+  onDelete: (user: AdminUserView) => void;
 }
 
 /**
@@ -45,7 +43,25 @@ export function AdminUserMobileCard({
             {user.nombre.charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
-            <p className="font-bold text-slate-900 text-sm truncate">{user.nombre}</p>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <p className="font-bold text-slate-900 text-sm truncate">{user.nombre}</p>
+              {user.auth_provider === 'google' && (
+                <span className="rounded-full bg-blue-50 border border-blue-200 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">
+                  Google
+                </span>
+              )}
+              {user.is_duplicate_identity && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-300 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                  <AlertTriangle className="h-3 w-3 shrink-0" />
+                  Duplicado
+                </span>
+              )}
+            </div>
+            {user.email && (
+              <p className="text-[11px] font-medium text-slate-500 truncate mt-0.5">
+                {user.email}
+              </p>
+            )}
             <p className="text-xs font-mono text-slate-500 mt-0.5">
               {user.cedula || 'Sin cédula'} • {user.telefono || 'Sin teléfono'}
             </p>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ArrowRight, Loader2, AlertCircle } from 'lucide-react';
@@ -31,6 +31,7 @@ export function RegisterForm() {
     longitud: null as number | null,
   });
 
+  const submittingRef = useRef(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [registeredSuccess, setRegisteredSuccess] = useState<{
@@ -49,6 +50,7 @@ export function RegisterForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     setError(null);
     const fullCedula = `${docPrefix}-${formData.cedulaNumero.replace(/\D/g, '')}`;
 
@@ -58,6 +60,7 @@ export function RegisterForm() {
     if (formData.password.length < 6) return setError('La contraseña debe tener al menos 6 caracteres.');
     if (formData.password !== formData.confirmPassword) return setError('Las contraseñas no coinciden.');
 
+    submittingRef.current = true;
     setLoading(true);
     try {
       const origin = typeof window !== 'undefined' ? window.location.origin : undefined;
@@ -76,6 +79,7 @@ export function RegisterForm() {
       if (!res.success) {
         setError(res.error || 'No se pudo completar el registro.');
         setLoading(false);
+        submittingRef.current = false;
         return;
       }
 
@@ -86,9 +90,11 @@ export function RegisterForm() {
         emailSent: res.emailSent,
       });
       setLoading(false);
+      submittingRef.current = false;
     } catch (err) {
       setError(translateAuthError(err, 'Error al crear la cuenta. Verifica tus datos.'));
       setLoading(false);
+      submittingRef.current = false;
     }
   };
 

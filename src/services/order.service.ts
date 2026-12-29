@@ -141,7 +141,7 @@ async function fetchActiveStoreConfig(): Promise<StoreConfig | null> {
   const { data, error } = await supabaseAdmin
     .from('configuracion_tienda')
     .select('*')
-    .limit(1)
+    .eq('id', 'general')
     .maybeSingle();
 
   if (error) {

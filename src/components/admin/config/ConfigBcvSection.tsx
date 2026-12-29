@@ -59,6 +59,10 @@ export function ConfigBcvSection({
   };
 
   const isManualActive = rateInfo.source === 'Oficial' || Boolean(form.bcv_usar_manual);
+  const hasUnappliedManualChange =
+    Boolean(form.bcv_usar_manual) &&
+    effectiveManualInput > 0 &&
+    (rateInfo.source !== 'Oficial' || Math.abs(effectiveManualInput - rateInfo.rate) >= 0.005);
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
@@ -110,9 +114,16 @@ export function ConfigBcvSection({
 
           {form.bcv_usar_manual && (
             <div className="space-y-2 animate-fadeIn">
-              <label className="block font-bold text-slate-700 text-xs">
-                Tasa Manual Personalizada (Bs. / USD)
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label className="block font-bold text-slate-700 text-xs">
+                  Tasa Manual Personalizada (Bs. / USD)
+                </label>
+                {hasUnappliedManualChange && (
+                  <span className="rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10px] font-black text-amber-900">
+                    Pendiente por aplicar
+                  </span>
+                )}
+              </div>
               <div className="flex items-center gap-2">
                 <input
                   type="number"
@@ -129,19 +140,19 @@ export function ConfigBcvSection({
                 {onQuickSaveBcv && (
                   <Button
                     type="button"
-                    label={savingManual ? 'Aplicando...' : 'Aplicar'}
+                    label={savingManual ? 'Aplicando...' : 'Aplicar ahora'}
                     variant="primary"
                     size="sm"
                     icon={<Check className="h-3.5 w-3.5" strokeWidth={2} />}
                     isLoading={savingManual}
-                    disabled={savingManual || effectiveManualInput <= 0}
+                    isDisabled={savingManual || effectiveManualInput <= 0}
                     onClick={() => void handleApplyManualNow()}
                   />
                 )}
               </div>
               <p className="flex items-center gap-1 text-[10px] text-amber-700 font-medium">
                 <AlertCircle className="h-3 w-3 shrink-0" strokeWidth={1.5}/>
-                Al aplicar, toda la tienda actualiza sus precios en bolívares de inmediato.
+                Al presionar &quot;Aplicar ahora&quot;, toda la tienda y las sesiones abiertas se actualizan al instante.
               </p>
             </div>
           )}

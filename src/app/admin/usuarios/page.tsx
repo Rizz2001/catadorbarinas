@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
-import { Database } from '@/types/supabase';
+import { AdminUserView } from '@/types/admin-users';
 import { EditUserModal, DeleteUserModal } from '@/components/admin';
 import {
   AdminUsersHeaderKpis,
@@ -10,17 +10,15 @@ import {
 } from '@/components/admin/usuarios/AdminUsersHeaderKpis';
 import { AdminUsersTable } from '@/components/admin/usuarios/AdminUsersTable';
 
-type PerfilRow = Database['public']['Tables']['perfiles']['Row'];
-
 export default function AdminUsuariosPage() {
   const showToast = useToast();
-  const [users, setUsers] = useState<PerfilRow[]>([]);
+  const [users, setUsers] = useState<AdminUserView[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeFilter, setActiveFilter] = useState<UserDirectoryFilter>('todos');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
-  const [editingUser, setEditingUser] = useState<PerfilRow | null>(null);
-  const [deletingUser, setDeletingUser] = useState<PerfilRow | null>(null);
+  const [editingUser, setEditingUser] = useState<AdminUserView | null>(null);
+  const [deletingUser, setDeletingUser] = useState<AdminUserView | null>(null);
 
   const fetchUsers = useCallback(async () => {
     try {
@@ -57,7 +55,7 @@ export default function AdminUsuariosPage() {
 
       if (res.ok) {
         setUsers((prev) =>
-          prev.map((u) => (u.id === targetUserId ? { ...u, rol: newRole as PerfilRow['rol'] } : u))
+          prev.map((u) => (u.id === targetUserId ? { ...u, rol: newRole as AdminUserView['rol'] } : u))
         );
         showToast({ body: `Rol actualizado a "${newRole}".` });
       }
@@ -68,7 +66,7 @@ export default function AdminUsuariosPage() {
     }
   };
 
-  const handleToggleSuspend = async (user: PerfilRow) => {
+  const handleToggleSuspend = async (user: AdminUserView) => {
     const nextState = !user.suspendido;
     setUpdatingId(user.id);
     try {
@@ -121,6 +119,7 @@ export default function AdminUsuariosPage() {
       admins: users.filter((u) => u.rol === 'admin').length,
       repartidores: users.filter((u) => u.rol === 'repartidor').length,
       suspendidos: users.filter((u) => u.suspendido).length,
+      duplicados: users.filter((u) => u.is_duplicate_identity).length,
     };
   }, [users]);
 
@@ -132,11 +131,14 @@ export default function AdminUsuariosPage() {
           ? true
           : activeFilter === 'suspendido'
           ? Boolean(u.suspendido)
+          : activeFilter === 'duplicados'
+          ? Boolean(u.is_duplicate_identity)
           : u.rol === activeFilter;
 
       const matchesSearch =
         !q ||
         u.nombre.toLowerCase().includes(q) ||
+        Boolean(u.email && u.email.toLowerCase().includes(q)) ||
         Boolean(u.cedula && u.cedula.toLowerCase().includes(q)) ||
         Boolean(u.telefono && u.telefono.includes(searchTerm.trim()));
 
@@ -171,7 +173,9 @@ export default function AdminUsuariosPage() {
         isOpen={!!editingUser}
         onClose={() => setEditingUser(null)}
         onSaveSuccess={(updated) =>
-          setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)))
+          setUsers((prev) =>
+            prev.map((u) => (u.id === updated.id ? { ...u, ...updated } : u))
+          )
         }
       />
 

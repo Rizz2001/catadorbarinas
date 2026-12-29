@@ -4,18 +4,59 @@ import { useEffect } from 'react';
 import { RefreshCw, MapPin, Phone } from 'lucide-react';
 import { useBcvStore } from '@/store/useBcvStore';
 import { useStoreConfigStore } from '@/store/useStoreConfigStore';
+import { supabase } from '@/lib/supabase/client';
 import { APP_CONFIG } from '@/constants/config';
 import { cn } from '@/lib/utils';
+import type { StoreConfig } from '@/types';
 
 export function HeaderTopBar() {
   const { rateInfo, fetchRate, isLoading } = useBcvStore();
   const storeConfig = useStoreConfigStore((state) => state.config);
   const fetchConfig = useStoreConfigStore((state) => state.fetchConfig);
+  const applyRealtimeConfig = useStoreConfigStore((state) => state.applyRealtimeConfig);
 
   useEffect(() => {
-    fetchRate();
-    fetchConfig();
-  }, [fetchRate, fetchConfig]);
+    void fetchRate(true);
+    void fetchConfig(true);
+
+    // Escucha cambios en tiempo real desde configuracion_tienda (tasa BCV manual o pausa de compras)
+    const channel = supabase
+      .channel('store-config-bcv-live')
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'configuracion_tienda',
+          filter: 'id=eq.general',
+        },
+        (payload: { new?: Partial<StoreConfig> }) => {
+          if (payload?.new) {
+            void applyRealtimeConfig(payload.new);
+          }
+        }
+      )
+      .subscribe();
+
+    let lastVisibilityCheck = Date.now();
+    const handleFocusOrVisible = () => {
+      if (document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - lastVisibilityCheck < 5000) return;
+      lastVisibilityCheck = now;
+      void fetchRate(true);
+      void fetchConfig(true);
+    };
+
+    window.addEventListener('focus', handleFocusOrVisible);
+    document.addEventListener('visibilitychange', handleFocusOrVisible);
+
+    return () => {
+      window.removeEventListener('focus', handleFocusOrVisible);
+      document.removeEventListener('visibilitychange', handleFocusOrVisible);
+      void supabase.removeChannel(channel);
+    };
+  }, [fetchRate, fetchConfig, applyRealtimeConfig]);
 
   const formattedRate = new Intl.NumberFormat('es-VE', {
     minimumFractionDigits: 2,
