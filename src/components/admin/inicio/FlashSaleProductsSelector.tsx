@@ -5,6 +5,7 @@ import { Flame, Loader2, Search } from 'lucide-react';
 import { SegmentedControl, SegmentedControlItem } from '@/components/admin/ui';
 import { DEFAULT_GROUPS } from '@/constants/fallback-products';
 import { useAdminCatalogLookup } from '@/hooks/useAdminCatalogLookup';
+import { getDefaultPurchaseMode, getEffectivePriceUsd } from '@/lib/inventory';
 import { FlashSaleProductRow } from './FlashSaleProductRow';
 
 export function FlashSaleProductsSelector() {
@@ -100,7 +101,11 @@ export function FlashSaleProductsSelector() {
                   sku={sku}
                   name={cfg.nombre_referencia || matched?.name || sku}
                   imageUrl={matched?.images[0]}
-                  basePriceUsd={matched?.priceUsd}
+                  basePriceUsd={
+                    matched
+                      ? getEffectivePriceUsd(matched, getDefaultPurchaseMode(matched))
+                      : undefined
+                  }
                   offerPriceDraft={draft}
                   isDeal
                   isSaving={savingId === sku}
@@ -167,7 +172,7 @@ export function FlashSaleProductsSelector() {
                     sku={product.id}
                     name={product.name}
                     imageUrl={product.images[0]}
-                    basePriceUsd={product.priceUsd}
+                    basePriceUsd={getEffectivePriceUsd(product, getDefaultPurchaseMode(product))}
                     offerPriceDraft={draft}
                     isDeal={isDeal}
                     isSaving={savingId === product.id}

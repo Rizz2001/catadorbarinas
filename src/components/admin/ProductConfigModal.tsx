@@ -30,9 +30,11 @@ export function ProductConfigModal({
   const showToast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [modalidadVenta, setModalidadVenta] = useState<SaleMode>(existingConfig?.modalidad_venta || product.saleMode || 'ambos');
-  const [unidadesPorCaja, setUnidadesPorCaja] = useState<string>(String(existingConfig?.unidades_por_caja_custom || product.unitsPerBox || 12));
+  const [unidadesPorCaja, setUnidadesPorCaja] = useState<string>(
+    existingConfig?.unidades_por_caja_custom ? String(existingConfig.unidades_por_caja_custom) : ''
+  );
   const [precioCajaUsd, setPrecioCajaUsd] = useState<string>(
-    existingConfig?.precio_caja_usd_custom ? String(existingConfig.precio_caja_usd_custom) : product.boxPriceUsd ? String(product.boxPriceUsd) : ''
+    existingConfig?.precio_caja_usd_custom ? String(existingConfig.precio_caja_usd_custom) : ''
   );
   const [permitirSinStock, setPermitirSinStock] = useState<string>(
     existingConfig?.permitir_venta_sin_stock === true ? 'true' : existingConfig?.permitir_venta_sin_stock === false ? 'false' : 'global'
@@ -71,12 +73,14 @@ export function ProductConfigModal({
     setSaving(true);
     try {
       const parsedDiscount = parseInt(porcentajeDescuento, 10);
+      const parsedUnitsBox = parseInt(unidadesPorCaja, 10);
+      const parsedBoxPrice = parseFloat(precioCajaUsd);
       const result = await upsertProductCmsConfig({
         cod_articulo: product.id,
         nombre_referencia: product.name,
         modalidad_venta: modalidadVenta,
-        unidades_por_caja_custom: parseInt(unidadesPorCaja, 10) || 12,
-        precio_caja_usd_custom: parseFloat(precioCajaUsd) || null,
+        unidades_por_caja_custom: Number.isFinite(parsedUnitsBox) && parsedUnitsBox > 1 ? parsedUnitsBox : null,
+        precio_caja_usd_custom: Number.isFinite(parsedBoxPrice) && parsedBoxPrice > 0 ? parsedBoxPrice : null,
         permitir_venta_sin_stock: permitirSinStock === 'true' ? true : permitirSinStock === 'false' ? false : null,
         oculto_en_web: ocultoEnWeb,
         descripcion_custom: descripcionCustom.trim() || null,
@@ -140,10 +144,24 @@ export function ProductConfigModal({
               )}
 
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                <h4 className="font-black text-slate-900 flex items-center gap-1.5 uppercase">
-                  <Package className="h-4 w-4 text-catador-blue" strokeWidth={1.5} />
-                  Venta por Unidad o por Caja
-                </h4>
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <h4 className="font-black text-slate-900 flex items-center gap-1.5 uppercase">
+                    <Package className="h-4 w-4 text-catador-blue" strokeWidth={1.5} />
+                    Venta por Unidad o por Caja
+                  </h4>
+                  {(precioCajaUsd || unidadesPorCaja) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPrecioCajaUsd('');
+                        setUnidadesPorCaja('');
+                      }}
+                      className="text-[11px] font-extrabold text-catador-blue hover:underline cursor-pointer"
+                    >
+                      Usar precio y unidades reales de FoxData
+                    </button>
+                  )}
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Permitir Vender:</label>
@@ -154,14 +172,32 @@ export function ProductConfigModal({
                     </select>
                   </div>
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Unidades por Caja:</label>
-                    <input type="number" min="2" value={unidadesPorCaja} onChange={(e) => setUnidadesPorCaja(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white p-2.5 font-bold text-slate-900" />
+                    <label className="block font-bold text-slate-700 mb-1">Unidades por Caja (Opcional):</label>
+                    <input
+                      type="number"
+                      min="2"
+                      value={unidadesPorCaja}
+                      onChange={(e) => setUnidadesPorCaja(e.target.value)}
+                      placeholder={`FoxData: ${product.unitsPerBox || 12} und`}
+                      className="w-full rounded-xl border border-slate-200 bg-white p-2.5 font-bold text-slate-900 placeholder:font-medium placeholder:text-slate-400"
+                    />
                   </div>
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Precio de Caja ($ USD):</label>
-                    <input type="number" step="0.01" min="0" value={precioCajaUsd} onChange={(e) => setPrecioCajaUsd(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white p-2.5 font-bold text-slate-900" />
+                    <label className="block font-bold text-slate-700 mb-1">Precio Caja Manual $ (Opcional):</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={precioCajaUsd}
+                      onChange={(e) => setPrecioCajaUsd(e.target.value)}
+                      placeholder={product.boxPriceUsd ? `FoxData: $${product.boxPriceUsd.toFixed(2)}` : 'Sin precio en FoxData'}
+                      className="w-full rounded-xl border border-slate-200 bg-white p-2.5 font-bold text-slate-900 placeholder:font-medium placeholder:text-slate-400"
+                    />
                   </div>
                 </div>
+                <p className="text-[11px] text-slate-500">
+                  Deja vacíos &ldquo;Unidades&rdquo; y &ldquo;Precio Caja Manual&rdquo; para sincronizar automáticamente con los precios en vivo de FoxData (Lista 5).
+                </p>
               </div>
 
               <ProductConfigPromoSections

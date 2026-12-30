@@ -4,6 +4,7 @@ import { Loader2, Plus, Search, Trash2 } from 'lucide-react';
 import { AdminProductPickerRow } from '@/components/admin/ui';
 import { Product, ProductCmsConfig, TrendCategoryTab } from '@/types';
 import { DEFAULT_GROUPS } from '@/constants/fallback-products';
+import { getDefaultPurchaseMode, getEffectivePriceUsd } from '@/lib/inventory';
 
 interface WeeklyTrendsCatalogBrowserProps {
   searchQuery: string;
@@ -72,7 +73,7 @@ export function WeeklyTrendsCatalogBrowser({
                 sku={p.id}
                 name={p.name}
                 imageUrl={p.images[0]}
-                basePriceUsd={p.priceUsd}
+                basePriceUsd={getEffectivePriceUsd(p, getDefaultPurchaseMode(p))}
                 highlighted={isTrend}
                 actions={
                   isTrend ? (

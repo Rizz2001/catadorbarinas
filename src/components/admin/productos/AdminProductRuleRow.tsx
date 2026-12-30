@@ -3,6 +3,7 @@
 import { AlertTriangle, Edit3, Eye, EyeOff, Flame, Package, TrendingUp } from 'lucide-react';
 import { Product, ProductCmsConfig } from '@/types';
 import { formatUsd } from '@/lib/currency';
+import { getDefaultPurchaseMode, getEffectivePriceUsd } from '@/lib/inventory';
 import { cn } from '@/lib/utils';
 
 interface AdminProductRuleRowProps {
@@ -28,6 +29,14 @@ export function AdminProductRuleRow({
   const isDeal = Boolean(config?.es_oferta_destacada ?? product.isDealOfTheDay);
   const isHidden = Boolean(config?.oculto_en_web ?? product.hiddenFromStore);
   const unitsBox = config?.unidades_por_caja_custom || product.unitsPerBox || 12;
+  const defaultMode = getDefaultPurchaseMode({ ...product, saleMode });
+  const displayPriceUsd =
+    saleMode === 'solo_caja' && config?.precio_caja_usd_custom && config.precio_caja_usd_custom > 0
+      ? Number(config.precio_caja_usd_custom)
+      : getEffectivePriceUsd({ ...product, saleMode }, defaultMode);
+  const hasManualBoxPrice = Boolean(
+    config?.precio_caja_usd_custom && Number(config.precio_caja_usd_custom) > 0
+  );
   const zeroIssue = product.zeroPriceIssue;
   const zeroIssueLabel =
     zeroIssue === 'both'
@@ -63,6 +72,11 @@ export function AdminProductRuleRow({
               ? `Solo Caja x${unitsBox}`
               : `Unidad y Caja x${unitsBox}`}
           </span>
+          {hasManualBoxPrice && (
+            <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">
+              Caja manual ({formatUsd(Number(config?.precio_caja_usd_custom))})
+            </span>
+          )}
           {zeroIssueLabel && (
             <span className="inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
@@ -75,10 +89,12 @@ export function AdminProductRuleRow({
           <span
             className={cn(
               'text-sm font-black tabular-nums shrink-0',
-              product.priceUsd > 0 ? 'text-catador-blue' : 'text-rose-600'
+              displayPriceUsd > 0 ? 'text-catador-blue' : 'text-rose-600'
             )}
           >
-            {product.priceUsd > 0 ? formatUsd(product.priceUsd) : 'Sin precio ($0)'}
+            {displayPriceUsd > 0
+              ? `${formatUsd(displayPriceUsd)}${defaultMode === 'caja' ? ' / caja' : ''}`
+              : 'Sin precio ($0)'}
           </span>
         </div>
       </div>

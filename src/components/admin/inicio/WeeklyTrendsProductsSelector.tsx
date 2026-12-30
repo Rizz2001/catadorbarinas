@@ -5,6 +5,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { AdminProductPickerRow, SegmentedControl, SegmentedControlItem } from '@/components/admin/ui';
 import { TrendCategoryTab } from '@/types';
 import { useAdminCatalogLookup } from '@/hooks/useAdminCatalogLookup';
+import { getDefaultPurchaseMode, getEffectivePriceUsd } from '@/lib/inventory';
 import { WeeklyTrendsCatalogBrowser } from './WeeklyTrendsCatalogBrowser';
 
 const TREND_TAB_LABELS: Record<TrendCategoryTab, string> = {
@@ -92,7 +93,11 @@ export function WeeklyTrendsProductsSelector() {
                   sku={cfg.cod_articulo}
                   name={cfg.nombre_referencia || matched?.name || `Artículo ${cfg.cod_articulo}`}
                   imageUrl={matched?.images[0]}
-                  basePriceUsd={matched?.priceUsd}
+                  basePriceUsd={
+                    matched
+                      ? getEffectivePriceUsd(matched, getDefaultPurchaseMode(matched))
+                      : undefined
+                  }
                   highlighted
                   actions={
                     <>

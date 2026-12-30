@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Product } from '@/types';
 import { formatUsd } from '@/lib/currency';
+import { getDefaultPurchaseMode, getEffectivePriceUsd } from '@/lib/inventory';
 
 interface MissingPhotoProductCardProps {
   product: Product;
@@ -29,6 +30,8 @@ export function MissingPhotoProductCard({
 }: MissingPhotoProductCardProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState(false);
+  const defaultMode = getDefaultPurchaseMode(product);
+  const displayPriceUsd = getEffectivePriceUsd(product, defaultMode);
 
   const handleCopyCode = async () => {
     try {
@@ -135,8 +138,8 @@ export function MissingPhotoProductCard({
             {product.name}
           </h3>
           <p className="text-[11px] font-black tabular-nums text-catador-blue">
-            {product.priceUsd > 0 ? (
-              formatUsd(product.priceUsd)
+            {displayPriceUsd > 0 ? (
+              `${formatUsd(displayPriceUsd)}${defaultMode === 'caja' ? ' / caja' : ''}`
             ) : (
               <span className="text-rose-600">Sin precio ($0)</span>
             )}
