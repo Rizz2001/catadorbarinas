@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { EstadoPago, EstadoPedido, PedidoConDetalles } from '@/types';
+import { EstadoPago, EstadoPedido, PedidoConDetalles, RepartidorResumen } from '@/types';
 import { type OrderQueueFilter } from '@/components/admin';
 import {
   ADMIN_MESSAGE_INSERTED_EVENT,
@@ -14,18 +14,31 @@ import {
 
 export function useAdminOrdersConsole() {
   const [orders, setOrders] = useState<PedidoConDetalles[]>([]);
+  const [drivers, setDrivers] = useState<RepartidorResumen[]>([]);
   const [selectedOrder, setSelectedOrder] = useState<PedidoConDetalles | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<OrderQueueFilter>('todos');
   const [isUpdating, setIsUpdating] = useState(false);
+  const [dispatchError, setDispatchError] = useState<string | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | null>(null);
   const [mobileViewOpen, setMobileViewOpen] = useState(false);
   const [activeWorkspaceTab, setActiveWorkspaceTab] = useState<'detalle' | 'chat'>('detalle');
 
+  const loadDrivers = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/repartidores', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.drivers)) setDrivers(data.drivers);
+    } catch {
+      // Silenciar fallo transitorio
+    }
+  }, []);
+
   const loadOrders = useCallback(async () => {
     try {
-      const res = await fetch('/api/pedidos');
+      const [res] = await Promise.all([fetch('/api/pedidos', { cache: 'no-store' }), loadDrivers()]);
       if (!res.ok) return;
       const data = await res.json();
       if (!Array.isArray(data.orders)) return;
@@ -36,7 +49,7 @@ export function useAdminOrdersConsole() {
     } catch (err) {
       console.warn('Error cargando órdenes en consola admin:', err);
     }
-  }, []);
+  }, [loadDrivers]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -112,9 +125,40 @@ export function useAdminOrdersConsole() {
           setSelectedOrder(data.order);
           setOrders((prev) => prev.map((o) => (o.id === data.order.id ? { ...o, ...data.order } : o)));
         }
+        await loadDrivers();
       }
     } catch (err) {
       console.error('Error actualizando pedido:', err);
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleUpdateDispatch = async (payload: {
+    requiere_piloto?: boolean;
+    repartidor_id?: string | null;
+  }) => {
+    if (!selectedOrder) return;
+    setIsUpdating(true);
+    setDispatchError(null);
+    try {
+      const res = await fetch(`/api/pedidos/${selectedOrder.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setDispatchError(data.error || 'No se pudo actualizar el despacho del piloto.');
+        return;
+      }
+      if (data.order) {
+        setSelectedOrder(data.order);
+        setOrders((prev) => prev.map((o) => (o.id === data.order.id ? { ...o, ...data.order } : o)));
+      }
+      await loadDrivers();
+    } catch {
+      setDispatchError('Error de conexión actualizando piloto.');
     } finally {
       setIsUpdating(false);
     }
@@ -130,6 +174,7 @@ export function useAdminOrdersConsole() {
         return updated;
       });
       setMobileViewOpen(false);
+      await loadDrivers();
     } catch (err) {
       console.error('Error eliminando pedido:', err);
     }
@@ -142,6 +187,7 @@ export function useAdminOrdersConsole() {
 
   const handleSelectOrder = (ord: PedidoConDetalles) => {
     setSelectedOrder(ord);
+    setDispatchError(null);
     setMobileViewOpen(true);
     setActiveWorkspaceTab('detalle');
     clearUnreadForOrder(ord.id);
@@ -155,12 +201,14 @@ export function useAdminOrdersConsole() {
 
   return {
     orders,
+    drivers,
     selectedOrder,
     searchTerm,
     setSearchTerm,
     statusFilter,
     setStatusFilter,
     isUpdating,
+    dispatchError,
     soundEnabled,
     notificationPermission,
     mobileViewOpen,
@@ -171,6 +219,7 @@ export function useAdminOrdersConsole() {
     handleToggleAlerts,
     handleTestAlert,
     handleUpdateStatus,
+    handleUpdateDispatch,
     handleDeleteOrder,
     handleSelectOrder,
     handleWorkspaceTabChange,

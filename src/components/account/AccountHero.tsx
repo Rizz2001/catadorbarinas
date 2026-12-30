@@ -90,6 +90,16 @@ export function AccountHero({ user, perfil, orders }: AccountHeroProps) {
             </Link>
           )}
 
+          {(perfil?.rol === 'repartidor' || perfil?.rol === 'admin') && (
+            <Link
+              href="/repartidor"
+              className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[#00227B] font-extrabold text-xs px-4 py-2 min-h-[42px] transition-colors cursor-pointer"
+            >
+              <Bike className="h-4 w-4 text-[#0016C2]" strokeWidth={1.5}/>
+              <span>Portal de Piloto</span>
+            </Link>
+          )}
+
           <button
             type="button"
             onClick={handleSignOut}

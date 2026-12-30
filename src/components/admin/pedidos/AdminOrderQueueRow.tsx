@@ -1,6 +1,6 @@
 'use client';
 
-import { Clock, MapPin, MessageSquare } from 'lucide-react';
+import { Bike, Clock, MapPin, MessageSquare } from 'lucide-react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { EstadoPedido, MetodoPago, PedidoConDetalles } from '@/types';
 import { formatUsd } from '@/lib/currency';
@@ -75,12 +75,23 @@ export function AdminOrderQueueRow({ order, isSelected, nowMs, onSelect }: Admin
       </div>
 
       <div className="flex items-center justify-between gap-2 text-xs text-slate-500 pt-0.5 tabular-nums">
-        <span className="flex items-center gap-1.5">
+        <span className="flex items-center gap-1.5 flex-wrap">
           <Clock className="h-3.5 w-3.5 text-slate-400" strokeWidth={1.6} />
           <span>{timeAgo}</span>
           {order.estado_pago === 'pendiente' && order.estado_pedido !== 'cancelado' && (
             <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
               Pago por validar
+            </span>
+          )}
+          {order.repartidor_id && order.estado_pedido !== 'entregado' && order.estado_pedido !== 'cancelado' && (
+            <span className="inline-flex items-center gap-1 rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 text-[10px] font-bold text-[#00227B]">
+              <Bike className="h-3 w-3" />
+              {order.repartidor?.nombre?.split(' ')[0] || 'Piloto'}
+            </span>
+          )}
+          {!order.repartidor_id && order.requiere_piloto && order.estado_pedido !== 'cancelado' && (
+            <span className="rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-bold text-[#B6683E]">
+              Buscando piloto
             </span>
           )}
         </span>

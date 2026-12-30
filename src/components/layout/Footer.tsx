@@ -24,7 +24,7 @@ export function Footer() {
     }
   }, [hasLoaded, fetchConfig]);
 
-  if (pathname.startsWith('/admin')) {
+  if (pathname.startsWith('/admin') || pathname.startsWith('/repartidor')) {
     return null;
   }
 

@@ -13,12 +13,14 @@ export default function AdminPedidosCommandCenterPage() {
   const [deliveryCalcOpen, setDeliveryCalcOpen] = useState(false);
   const {
     orders,
+    drivers,
     selectedOrder,
     searchTerm,
     setSearchTerm,
     statusFilter,
     setStatusFilter,
     isUpdating,
+    dispatchError,
     soundEnabled,
     notificationPermission,
     mobileViewOpen,
@@ -29,6 +31,7 @@ export default function AdminPedidosCommandCenterPage() {
     handleToggleAlerts,
     handleTestAlert,
     handleUpdateStatus,
+    handleUpdateDispatch,
     handleDeleteOrder,
     handleSelectOrder,
     handleWorkspaceTabChange,
@@ -109,7 +112,15 @@ export default function AdminPedidosCommandCenterPage() {
         )}
 
         <div className={cn('min-w-0 xl:col-start-2', mobileViewOpen && selectedOrder && activeWorkspaceTab === 'detalle' ? 'block' : activeWorkspaceTab === 'detalle' ? 'hidden xl:block' : 'hidden 2xl:block')}>
-          <AdminOrderDetail order={selectedOrder} onUpdateStatus={handleUpdateStatus} onDeleteOrder={handleDeleteOrder} isUpdating={isUpdating} />
+          <AdminOrderDetail
+            order={selectedOrder}
+            drivers={drivers}
+            dispatchError={dispatchError}
+            onUpdateStatus={handleUpdateStatus}
+            onUpdateDispatch={handleUpdateDispatch}
+            onDeleteOrder={handleDeleteOrder}
+            isUpdating={isUpdating}
+          />
         </div>
 
         <div className={cn('min-w-0 xl:col-start-2 2xl:col-start-3 2xl:row-start-1 2xl:row-span-2 2xl:sticky 2xl:top-4', mobileViewOpen && selectedOrder && activeWorkspaceTab === 'chat' ? 'block' : activeWorkspaceTab === 'chat' ? 'hidden xl:block' : 'hidden 2xl:block')}>

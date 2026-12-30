@@ -15,7 +15,7 @@ export async function updateSession(request: NextRequest) {
 
   if (!supabaseUrl || !supabaseAnonKey) {
     const pathname = request.nextUrl.pathname;
-    if (pathname.startsWith('/admin') || pathname.startsWith('/cuenta')) {
+    if (pathname.startsWith('/admin') || pathname.startsWith('/cuenta') || pathname.startsWith('/repartidor')) {
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('redirect', pathname);
       return NextResponse.redirect(loginUrl);
@@ -71,8 +71,12 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
-  // 0. Protección temprana en Edge/Middleware para APIs privadas y administrativas
-  if (pathname.startsWith('/api/pedidos') || pathname.startsWith('/api/admin')) {
+  // 0. Protección temprana en Edge/Middleware para APIs privadas, pilotos y administrativas
+  if (
+    pathname.startsWith('/api/pedidos') ||
+    pathname.startsWith('/api/admin') ||
+    pathname.startsWith('/api/repartidor')
+  ) {
     if (!user) {
       return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
     }
@@ -83,6 +87,20 @@ export async function updateSession(request: NextRequest) {
         .eq('id', user.id)
         .single();
       if (!perfil || (perfil as { rol: string }).rol !== 'admin') {
+        return NextResponse.json(
+          { error: 'Permisos insuficientes' },
+          { status: 403 }
+        );
+      }
+    }
+    if (pathname.startsWith('/api/repartidor')) {
+      const { data: perfil } = await supabase
+        .from('perfiles')
+        .select('rol')
+        .eq('id', user.id)
+        .single();
+      const rol = (perfil as { rol?: string } | null)?.rol;
+      if (rol !== 'repartidor' && rol !== 'admin') {
         return NextResponse.json(
           { error: 'Permisos insuficientes' },
           { status: 403 }
@@ -106,6 +124,28 @@ export async function updateSession(request: NextRequest) {
       .single();
 
     if (!perfil || (perfil as { rol: string }).rol !== 'admin') {
+      const homeUrl = new URL('/', request.url);
+      homeUrl.searchParams.set('error', 'unauthorized');
+      return createRedirectWithCookies(homeUrl);
+    }
+  }
+
+  // 1b. Protección de rutas de pilotos repartidores (/repartidor/*)
+  if (pathname.startsWith('/repartidor')) {
+    if (!user) {
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('redirect', pathname);
+      return createRedirectWithCookies(loginUrl);
+    }
+
+    const { data: perfil } = await supabase
+      .from('perfiles')
+      .select('rol')
+      .eq('id', user.id)
+      .single();
+
+    const rol = (perfil as { rol?: string } | null)?.rol;
+    if (rol !== 'repartidor' && rol !== 'admin') {
       const homeUrl = new URL('/', request.url);
       homeUrl.searchParams.set('error', 'unauthorized');
       return createRedirectWithCookies(homeUrl);
@@ -137,6 +177,10 @@ export async function updateSession(request: NextRequest) {
 
       if (perfil && (perfil as { rol: string }).rol === 'admin') {
         return createRedirectWithCookies('/admin/pedidos');
+      }
+
+      if (perfil && (perfil as { rol: string }).rol === 'repartidor') {
+        return createRedirectWithCookies('/repartidor');
       }
 
       return createRedirectWithCookies('/cuenta');

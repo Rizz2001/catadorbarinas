@@ -16,7 +16,12 @@ export function WhatsAppFloatButton() {
   const rawItemCount = useCartStore((state) => state.items.length);
   const itemCount = hydrated ? rawItemCount : 0;
 
-  if (pathname.startsWith('/admin') || pathname.startsWith('/checkout') || isCartOpen) {
+  if (
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/repartidor') ||
+    pathname.startsWith('/checkout') ||
+    isCartOpen
+  ) {
     return null;
   }
 

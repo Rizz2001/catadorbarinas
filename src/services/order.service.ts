@@ -23,6 +23,8 @@ import type {
   PedidoMensajeInsert,
   PedidoMensajeRow,
   PedidoRow,
+  RepartidorResumen,
+  RepartidorUbicacionRow,
 } from '@/types/supabase';
 
 const PAYMENT_PROOFS_BUCKET = 'payment-proofs';
@@ -510,7 +512,13 @@ async function hydrateOrderDetails(
   includeFullMessages: boolean
 ): Promise<PedidoConDetalles> {
   const supabaseAdmin = getSupabaseAdmin();
-  const [itemsRes, pagoRes, messagesRes] = await Promise.all([
+  const isTrackingActive =
+    Boolean(pedido.repartidor_id) &&
+    pedido.tipo_entrega === 'delivery' &&
+    pedido.estado_pedido !== 'entregado' &&
+    pedido.estado_pedido !== 'cancelado';
+
+  const [itemsRes, pagoRes, messagesRes, driverRes, locationRes] = await Promise.all([
     supabaseAdmin.from('pedido_items').select('*').eq('pedido_id', pedido.id),
     supabaseAdmin.from('pagos_pedido').select('*').eq('pedido_id', pedido.id).maybeSingle(),
     includeFullMessages
@@ -525,6 +533,20 @@ async function hydrateOrderDetails(
           .eq('pedido_id', pedido.id)
           .eq('leido', false)
           .neq('remitente_rol', 'admin'),
+    pedido.repartidor_id
+      ? supabaseAdmin
+          .from('perfiles')
+          .select('id, nombre, telefono')
+          .eq('id', pedido.repartidor_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+    isTrackingActive && pedido.repartidor_id
+      ? supabaseAdmin
+          .from('repartidor_ubicaciones')
+          .select('*')
+          .eq('repartidor_id', pedido.repartidor_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ]);
 
   if (itemsRes.error) {
@@ -541,6 +563,8 @@ async function hydrateOrderDetails(
     ...pedido,
     items: (itemsRes.data || []) as PedidoItemRow[],
     pago: hydratedPago,
+    repartidor: (driverRes.data as RepartidorResumen | null) ?? null,
+    ubicacion_piloto: (locationRes.data as RepartidorUbicacionRow | null) ?? null,
     ...(includeFullMessages
       ? { mensajes: (messagesRes.data || []) as PedidoMensajeRow[] }
       : { mensajes_no_leidos: messagesRes.count || 0 }),
@@ -611,20 +635,112 @@ export async function getAllOrders(): Promise<PedidoConDetalles[]> {
   );
 }
 
+export interface UpdateOrderAdminOptions {
+  estadoPedido?: EstadoPedido;
+  estadoPago?: EstadoPago;
+  requierePiloto?: boolean;
+  repartidorId?: string | null;
+}
+
 export async function updateOrderStatus(
   pedidoId: string,
   estadoPedido?: EstadoPedido,
-  estadoPago?: EstadoPago
+  estadoPago?: EstadoPago,
+  dispatchOptions?: Pick<UpdateOrderAdminOptions, 'requierePiloto' | 'repartidorId'>
 ): Promise<boolean> {
   const supabaseAdmin = getSupabaseAdmin();
+  const now = new Date().toISOString();
   const updateData: {
     estado_pedido?: EstadoPedido;
     estado_pago?: EstadoPago;
+    requiere_piloto?: boolean;
+    repartidor_id?: string | null;
+    asignado_at?: string | null;
+    en_camino_at?: string | null;
+    entregado_at?: string | null;
     updated_at: string;
-  } = { updated_at: new Date().toISOString() };
+  } = { updated_at: now };
 
-  if (estadoPedido) updateData.estado_pedido = estadoPedido;
+  if (estadoPedido) {
+    updateData.estado_pedido = estadoPedido;
+    if (estadoPedido === 'en_camino') updateData.en_camino_at = now;
+    if (estadoPedido === 'entregado') updateData.entregado_at = now;
+  }
   if (estadoPago) updateData.estado_pago = estadoPago;
+
+  if (dispatchOptions?.requierePiloto !== undefined) {
+    updateData.requiere_piloto = dispatchOptions.requierePiloto;
+  }
+
+  if (dispatchOptions?.repartidorId !== undefined) {
+    const { data: orderMeta } = await supabaseAdmin
+      .from('pedidos')
+      .select('id, tipo_entrega, repartidor_id')
+      .eq('id', pedidoId)
+      .maybeSingle();
+
+    if (!orderMeta) {
+      throw new OrderError('Pedido no encontrado.', 404);
+    }
+
+    const typedMeta = orderMeta as {
+      id: string;
+      tipo_entrega: 'delivery' | 'pickup';
+      repartidor_id: string | null;
+    };
+
+    if (dispatchOptions.repartidorId === null) {
+      updateData.repartidor_id = null;
+      updateData.asignado_at = null;
+      if (typedMeta.repartidor_id) {
+        await supabaseAdmin
+          .from('repartidor_ubicaciones')
+          .update({ pedido_id: null, updated_at: now })
+          .eq('repartidor_id', typedMeta.repartidor_id)
+          .eq('pedido_id', pedidoId);
+      }
+    } else {
+      if (typedMeta.tipo_entrega !== 'delivery') {
+        throw new OrderError('Solo los pedidos con delivery admiten asignación de piloto.', 400);
+      }
+
+      const { data: driverProfile } = await supabaseAdmin
+        .from('perfiles')
+        .select('id, rol, suspendido')
+        .eq('id', dispatchOptions.repartidorId)
+        .maybeSingle();
+
+      const typedDriver = driverProfile as {
+        id: string;
+        rol: string;
+        suspendido?: boolean | null;
+      } | null;
+
+      if (!typedDriver || typedDriver.rol !== 'repartidor' || typedDriver.suspendido) {
+        throw new OrderError('El usuario seleccionado no es un piloto activo.', 400);
+      }
+
+      const { data: busyOrder } = await supabaseAdmin
+        .from('pedidos')
+        .select('id, numero_orden')
+        .eq('repartidor_id', dispatchOptions.repartidorId)
+        .neq('id', pedidoId)
+        .in('estado_pedido', ['recibido', 'preparando', 'en_camino'])
+        .limit(1);
+
+      if (busyOrder && busyOrder.length > 0) {
+        const busyOrderNum = (busyOrder[0] as { numero_orden: string }).numero_orden;
+        throw new OrderError(
+          `Este piloto ya lleva el pedido #${busyOrderNum}. Solo puede llevar 1 pedido a la vez.`,
+          409
+        );
+      }
+
+      updateData.repartidor_id = dispatchOptions.repartidorId;
+      updateData.asignado_at = now;
+      updateData.requiere_piloto = true;
+    }
+  }
 
   const { error: updateOrderError } = await supabaseAdmin
     .from('pedidos')
@@ -638,10 +754,17 @@ export async function updateOrderStatus(
     );
   }
 
+  if (estadoPedido === 'entregado' || estadoPedido === 'cancelado') {
+    await supabaseAdmin
+      .from('repartidor_ubicaciones')
+      .update({ pedido_id: null, updated_at: now })
+      .eq('pedido_id', pedidoId);
+  }
+
   if (estadoPago) {
     const { error: updatePagoError } = await supabaseAdmin
       .from('pagos_pedido')
-      .update({ estado: estadoPago, updated_at: new Date().toISOString() })
+      .update({ estado: estadoPago, updated_at: now })
       .eq('pedido_id', pedidoId);
 
     if (updatePagoError) {

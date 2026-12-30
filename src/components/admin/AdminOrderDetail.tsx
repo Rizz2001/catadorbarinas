@@ -2,16 +2,20 @@
 
 import { useState } from 'react';
 import { ArrowLeft, Phone, Trash2 } from 'lucide-react';
-import { EstadoPago, EstadoPedido, PedidoConDetalles } from '@/types';
+import { EstadoPago, EstadoPedido, PedidoConDetalles, RepartidorResumen } from '@/types';
 import { formatUsd, formatVes } from '@/lib/currency';
 import { DeleteOrderModal } from './DeleteOrderModal';
 import { AdminOrderStatusStepper } from './pedidos/AdminOrderStatusStepper';
 import { AdminOrderPaymentProofSection } from './pedidos/AdminOrderPaymentProofSection';
 import { AdminOrderItemsLogistics } from './pedidos/AdminOrderItemsLogistics';
+import { AdminOrderDispatchPanel } from './pedidos/AdminOrderDispatchPanel';
 
 interface AdminOrderDetailProps {
   order: PedidoConDetalles | null;
+  drivers: RepartidorResumen[];
+  dispatchError: string | null;
   onUpdateStatus: (estadoPedido?: EstadoPedido, estadoPago?: EstadoPago) => Promise<void>;
+  onUpdateDispatch: (payload: { requiere_piloto?: boolean; repartidor_id?: string | null }) => Promise<void>;
   onDeleteOrder: (orderId: string) => Promise<void>;
   isUpdating: boolean;
   onBackToList?: () => void;
@@ -19,7 +23,10 @@ interface AdminOrderDetailProps {
 
 export function AdminOrderDetail({
   order,
+  drivers,
+  dispatchError,
   onUpdateStatus,
+  onUpdateDispatch,
   onDeleteOrder,
   isUpdating,
   onBackToList,
@@ -105,6 +112,14 @@ export function AdminOrderDetail({
           order={order}
           isUpdating={isUpdating}
           onUpdatePagoStatus={(estadoPago) => onUpdateStatus(undefined, estadoPago)}
+        />
+
+        <AdminOrderDispatchPanel
+          order={order}
+          drivers={drivers}
+          isUpdating={isUpdating}
+          dispatchError={dispatchError}
+          onUpdateDispatch={onUpdateDispatch}
         />
 
         <AdminOrderItemsLogistics order={order} />

@@ -46,7 +46,8 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
 
     if (
       auth.context.rol !== 'admin' &&
-      order.usuario_id !== auth.context.user.id
+      order.usuario_id !== auth.context.user.id &&
+      order.repartidor_id !== auth.context.user.id
     ) {
       return NextResponse.json(
         { error: 'Permisos insuficientes para ver este pedido' },
@@ -79,6 +80,8 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     const body = (await request.json()) as {
       estado_pedido?: EstadoPedido;
       estado_pago?: EstadoPago;
+      requiere_piloto?: boolean;
+      repartidor_id?: string | null;
     };
 
     if (body.estado_pedido && !ALLOWED_ORDER_STATES.has(body.estado_pedido)) {
@@ -87,8 +90,19 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     if (body.estado_pago && !ALLOWED_PAYMENT_STATES.has(body.estado_pago)) {
       return NextResponse.json({ error: 'Estado de pago inválido' }, { status: 400 });
     }
+    if (
+      body.repartidor_id !== undefined &&
+      body.repartidor_id !== null &&
+      !UUID_REGEX.test(body.repartidor_id)
+    ) {
+      return NextResponse.json({ error: 'Identificador de piloto inválido' }, { status: 400 });
+    }
 
-    await updateOrderStatus(id, body.estado_pedido, body.estado_pago);
+    await updateOrderStatus(id, body.estado_pedido, body.estado_pago, {
+      requierePiloto:
+        typeof body.requiere_piloto === 'boolean' ? body.requiere_piloto : undefined,
+      repartidorId: body.repartidor_id,
+    });
     const updated = await getOrderById(id);
     if (!updated) {
       return NextResponse.json({ error: 'Pedido no encontrado' }, { status: 404 });

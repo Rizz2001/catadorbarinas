@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { PedidoConDetalles, PedidoRow } from '@/types';
-import { OrderLiveStepper, OrderReceiptCard, OrderLiveChat } from '@/components/orders';
+import { OrderLiveStepper, OrderReceiptCard, OrderLiveChat, OrderLiveDriverMap } from '@/components/orders';
 import { cn } from '@/lib/utils';
 
 export default function OrderLiveRoomPage() {
@@ -28,51 +28,77 @@ export default function OrderLiveRoomPage() {
   useEffect(() => {
     if (!id) return;
     let isMounted = true;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
 
-    async function fetchOrder() {
+    async function fetchOrder(showLoader = true) {
       try {
-        setLoading(true);
-        const res = await fetch(`/api/pedidos/${id}`);
+        if (showLoader) setLoading(true);
+        const res = await fetch(`/api/pedidos/${id}`, { cache: 'no-store' });
         if (!res.ok) throw new Error('Pedido no encontrado');
         const data = await res.json();
         if (isMounted && data.order) {
           setOrder(data.order);
         }
       } catch (err) {
-        if (isMounted) setError(err instanceof Error ? err.message : 'Error cargando pedido');
+        if (isMounted && showLoader) {
+          setError(err instanceof Error ? err.message : 'Error cargando pedido');
+        }
       } finally {
-        if (isMounted) setLoading(false);
+        if (isMounted && showLoader) setLoading(false);
       }
     }
 
-    fetchOrder();
+    async function initOrderRoom() {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!isMounted) return;
+      if (session?.access_token) {
+        supabase.realtime.setAuth(session.access_token);
+      }
 
-    const channel = supabase
-      .channel(`pedido-status-${id}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'pedidos',
-          filter: `id=eq.${id}`,
-        },
-        (payload: { new: Record<string, unknown> }) => {
-          const updated = payload.new as unknown as PedidoRow;
-          setOrder((prev) => {
-            if (!prev) return prev;
-            return {
-              ...prev,
-              ...updated,
-            };
-          });
-        }
-      )
-      .subscribe();
+      await fetchOrder(true);
+      if (!isMounted) return;
+
+      channel = supabase
+        .channel(`pedido-status-${id}`)
+        .on(
+          'postgres_changes',
+          {
+            event: 'UPDATE',
+            schema: 'public',
+            table: 'pedidos',
+            filter: `id=eq.${id}`,
+          },
+          (payload: { new: Record<string, unknown> }) => {
+            const updated = payload.new as unknown as PedidoRow;
+            let shouldRefetchDriver = false;
+            setOrder((prev) => {
+              if (!prev) return prev;
+              if (updated.repartidor_id && updated.repartidor_id !== prev.repartidor_id) {
+                shouldRefetchDriver = true;
+              }
+              return {
+                ...prev,
+                ...updated,
+                ...(updated.repartidor_id === null ? { repartidor: null, ubicacion_piloto: null } : {}),
+              };
+            });
+            if (shouldRefetchDriver) {
+              void fetchOrder(false);
+            }
+          }
+        )
+        .subscribe();
+    }
+
+    void initOrderRoom();
 
     return () => {
       isMounted = false;
-      supabase.removeChannel(channel);
+      if (channel) {
+        void supabase.removeChannel(channel);
+      }
     };
   }, [id]);
 
@@ -173,6 +199,7 @@ export default function OrderLiveRoomPage() {
           )}
         >
           <OrderLiveStepper estado={order.estado_pedido} />
+          <OrderLiveDriverMap order={order} />
           <OrderReceiptCard order={order} />
         </div>
 

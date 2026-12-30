@@ -5,6 +5,7 @@ import { createClientForServer, getSupabaseAdmin } from '@/lib/supabase/server';
 export interface AuthenticatedContext {
   user: User;
   rol: 'cliente' | 'admin' | 'repartidor';
+  nombre: string;
   suspendido: boolean;
   motivoSuspension: string | null;
 }
@@ -34,11 +35,12 @@ export async function requireAuthenticatedUser(): Promise<AuthGuardResult> {
   const supabaseAdmin = getSupabaseAdmin();
   const { data: perfil } = await supabaseAdmin
     .from('perfiles')
-    .select('rol, suspendido, motivo_suspension')
+    .select('nombre, rol, suspendido, motivo_suspension')
     .eq('id', user.id)
     .maybeSingle();
 
   const typedPerfil = perfil as {
+    nombre?: string | null;
     rol?: 'cliente' | 'admin' | 'repartidor';
     suspendido?: boolean;
     motivo_suspension?: string | null;
@@ -63,6 +65,7 @@ export async function requireAuthenticatedUser(): Promise<AuthGuardResult> {
     context: {
       user,
       rol: typedPerfil?.rol || 'cliente',
+      nombre: typedPerfil?.nombre?.trim() || user.email?.split('@')[0] || 'Usuario',
       suspendido: Boolean(typedPerfil?.suspendido),
       motivoSuspension: typedPerfil?.motivo_suspension ?? null,
     },
@@ -81,6 +84,26 @@ export async function requireAdminUser(): Promise<AuthGuardResult> {
       ok: false,
       response: NextResponse.json(
         { error: 'Permisos insuficientes' },
+        { status: 403 }
+      ),
+    };
+  }
+
+  return authResult;
+}
+
+/**
+ * Exige una sesión autenticada con rol 'repartidor' (o 'admin' para pruebas operativas).
+ */
+export async function requireRepartidorUser(): Promise<AuthGuardResult> {
+  const authResult = await requireAuthenticatedUser();
+  if (!authResult.ok) return authResult;
+
+  if (authResult.context.rol !== 'repartidor' && authResult.context.rol !== 'admin') {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: 'Acceso exclusivo para pilotos repartidores' },
         { status: 403 }
       ),
     };

@@ -23,6 +23,7 @@ export function BottomNav() {
 
   if (
     pathname.startsWith('/admin') ||
+    pathname.startsWith('/repartidor') ||
     pathname === '/checkout' ||
     pathname.startsWith('/producto/')
   ) {

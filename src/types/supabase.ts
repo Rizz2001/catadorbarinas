@@ -94,6 +94,11 @@ export interface Database {
           longitud_entrega?: number | null;
           distancia_km?: number | null;
           tipo_transporte?: 'motorizado' | 'vehiculo_carga' | 'pickup' | null;
+          repartidor_id?: string | null;
+          requiere_piloto?: boolean;
+          asignado_at?: string | null;
+          en_camino_at?: string | null;
+          entregado_at?: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -123,6 +128,11 @@ export interface Database {
           longitud_entrega?: number | null;
           distancia_km?: number | null;
           tipo_transporte?: 'motorizado' | 'vehiculo_carga' | 'pickup' | null;
+          repartidor_id?: string | null;
+          requiere_piloto?: boolean;
+          asignado_at?: string | null;
+          en_camino_at?: string | null;
+          entregado_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -152,6 +162,11 @@ export interface Database {
           longitud_entrega?: number | null;
           distancia_km?: number | null;
           tipo_transporte?: 'motorizado' | 'vehiculo_carga' | 'pickup' | null;
+          repartidor_id?: string | null;
+          requiere_piloto?: boolean;
+          asignado_at?: string | null;
+          en_camino_at?: string | null;
+          entregado_at?: string | null;
           updated_at?: string;
         };
       };
@@ -290,6 +305,38 @@ export interface Database {
           leido?: boolean;
         };
       };
+      repartidor_ubicaciones: {
+        Row: {
+          repartidor_id: string;
+          pedido_id: string | null;
+          latitud: number;
+          longitud: number;
+          precision_metros: number | null;
+          velocidad: number | null;
+          heading: number | null;
+          updated_at: string;
+        };
+        Insert: {
+          repartidor_id: string;
+          pedido_id?: string | null;
+          latitud: number;
+          longitud: number;
+          precision_metros?: number | null;
+          velocidad?: number | null;
+          heading?: number | null;
+          updated_at?: string;
+        };
+        Update: {
+          repartidor_id?: string;
+          pedido_id?: string | null;
+          latitud?: number;
+          longitud?: number;
+          precision_metros?: number | null;
+          velocidad?: number | null;
+          heading?: number | null;
+          updated_at?: string;
+        };
+      };
     };
   };
 }
@@ -300,10 +347,21 @@ export type PedidoItemRow = Database['public']['Tables']['pedido_items']['Row'];
 export type PagoPedidoRow = Database['public']['Tables']['pagos_pedido']['Row'];
 export type PedidoMensajeRow = Database['public']['Tables']['pedido_mensajes']['Row'];
 export type PedidoMensajeInsert = Database['public']['Tables']['pedido_mensajes']['Insert'];
+export type RepartidorUbicacionRow = Database['public']['Tables']['repartidor_ubicaciones']['Row'];
+
+export interface RepartidorResumen {
+  id: string;
+  nombre: string;
+  telefono: string | null;
+  activo_en_ruta?: boolean;
+  pedido_activo_numero?: string | null;
+}
 
 export interface PedidoConDetalles extends PedidoRow {
   items: PedidoItemRow[];
   pago?: PagoPedidoRow;
   mensajes?: PedidoMensajeRow[];
   mensajes_no_leidos?: number;
+  repartidor?: RepartidorResumen | null;
+  ubicacion_piloto?: RepartidorUbicacionRow | null;
 }

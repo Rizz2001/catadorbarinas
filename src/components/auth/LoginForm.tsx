@@ -55,6 +55,8 @@ export function LoginForm() {
           ? redirectParam
           : perfil?.rol === 'admin'
           ? '/admin/pedidos'
+          : perfil?.rol === 'repartidor'
+          ? '/repartidor'
           : '/cuenta';
 
       window.location.href = target;

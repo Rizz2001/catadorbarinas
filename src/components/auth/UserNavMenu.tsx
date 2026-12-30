@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { User, LogOut, Package, Shield, Settings } from 'lucide-react';
+import { User, LogOut, Package, Shield, Settings, Bike } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { signOutUser } from '@/services/auth.service';
 import { Database } from '@/types/supabase';
@@ -117,6 +117,7 @@ export function UserNavMenu({ iconOnlyMobile = false }: { iconOnlyMobile?: boole
   }
 
   const isAdmin = perfil?.rol === 'admin';
+  const isRepartidor = perfil?.rol === 'repartidor';
   const rawDisplayName = perfil?.nombre || user.email?.split('@')[0] || 'Mi Cuenta';
   // En móviles tomamos el primer nombre para máxima limpieza y evitar desbordes
   const firstName = rawDisplayName.trim().split(' ')[0] || rawDisplayName;
@@ -191,6 +192,17 @@ export function UserNavMenu({ iconOnlyMobile = false }: { iconOnlyMobile?: boole
               >
                 <Shield className="h-4 w-4 text-catador-amber" strokeWidth={1.5}/>
                 <span>Panel CMS Despacho</span>
+              </Link>
+            )}
+
+            {(isRepartidor || isAdmin) && (
+              <Link
+                href="/repartidor"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2 px-3 py-2.5 min-h-[44px] rounded-xl bg-blue-50 hover:bg-blue-100 text-[#00227B] font-bold transition-colors border border-blue-200/70"
+              >
+                <Bike className="h-4 w-4 text-[#0016C2]" strokeWidth={1.5}/>
+                <span>Portal de Piloto</span>
               </Link>
             )}
 

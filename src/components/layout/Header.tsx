@@ -9,8 +9,8 @@ import { HeaderNav } from './HeaderNav';
 export function Header() {
   const pathname = usePathname();
 
-  // El CMS administrativo dispone de su propia barra y navegación optimizada
-  if (pathname.startsWith('/admin')) {
+  // El CMS administrativo y el portal de pilotos disponen de su propia barra optimizada
+  if (pathname.startsWith('/admin') || pathname.startsWith('/repartidor')) {
     return null;
   }
 
