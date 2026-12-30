@@ -111,7 +111,14 @@ async function getFoxDataToken(forceRefresh = false): Promise<string> {
   return inflightTokenPromise;
 }
 
-const API_BASE = process.env.FOXDATA_API_BASE_URL || 'https://n1.apismartventas.foxdata.app';
+const RAW_API_BASE = (
+  process.env.FOXDATA_API_BASE_URL || 'https://apismartventas.foxdata.app/api/v1'
+)
+  .trim()
+  .replace(/\/+$/, '');
+const API_V1_BASE = RAW_API_BASE.endsWith('/api/v1')
+  ? RAW_API_BASE
+  : `${RAW_API_BASE}/api/v1`;
 const DEPOSITO_BODEGON = process.env.FOXDATA_DEPOSITO_BODEGON || '01';
 
 interface CacheItem<T> {
@@ -188,7 +195,7 @@ export async function fetchGruposInv() {
   }
 
   try {
-    const res = await fetchFoxDataAuthenticated(`${API_BASE}/api/v1/syn/gruposinv`, 6000);
+    const res = await fetchFoxDataAuthenticated(`${API_V1_BASE}/syn/gruposinv`, 6000);
     if (!res.ok) return DEFAULT_GROUPS;
     const json = await res.json();
     const list = json.data || json || [];
@@ -215,7 +222,7 @@ export async function fetchSubgruposInv(codGrupo: string) {
 
   try {
     const res = await fetchFoxDataAuthenticated(
-      `${API_BASE}/api/v1/syn/gruposinvsub/grupo/${codGrupo}`,
+      `${API_V1_BASE}/syn/gruposinvsub/grupo/${codGrupo}`,
       6000
     );
     if (!res.ok) return DEFAULT_SUBGROUPS[codGrupo] || [];
@@ -246,7 +253,7 @@ export async function fetchExistenciasBodegonMap(): Promise<Map<string, number>>
     const map = new Map<string, number>();
     try {
       const res = await fetchFoxDataAuthenticated(
-        `${API_BASE}/api/v1/syn/existencias/deposito/${DEPOSITO_BODEGON}`,
+        `${API_V1_BASE}/syn/existencias/deposito/${DEPOSITO_BODEGON}`,
         9000
       );
       if (!res.ok) return map;
@@ -288,7 +295,7 @@ async function fetchRawGroupArticulos(codGrupo: string): Promise<RawFoxDataProdu
 
   const promise = (async () => {
     try {
-      const url = `${API_BASE}/api/v1/syn/articulos/grupo/${codGrupo}`;
+      const url = `${API_V1_BASE}/syn/articulos/grupo/${codGrupo}`;
       const articulosRes = await fetchFoxDataAuthenticated(url, 10000);
 
       if (!articulosRes.ok) {
