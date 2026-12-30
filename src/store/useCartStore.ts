@@ -6,6 +6,7 @@ import {
   getDefaultPurchaseMode,
   getMaxAllowedQuantity,
   getUnitsPerPurchaseMode,
+  hasValidPrice,
   validateStockAddition,
 } from '@/lib/inventory';
 
@@ -63,6 +64,13 @@ export const useCartStore = create<CartState>()(
       ) => {
         const mode: PurchaseMode = purchaseMode || getDefaultPurchaseMode(product);
         const currentItems = get().items;
+
+        if (!hasValidPrice(product, mode)) {
+          const label = mode === 'caja' ? 'caja' : 'unidad';
+          const msg = `La presentación por ${label} de "${product.name}" no tiene precio disponible.`;
+          set({ lastStockWarning: msg });
+          return { added: false, message: msg };
+        }
 
         // Si el producto no permite venta sin stock y su stock es 0 o inferior
         if (!product.allowBackorder && (!product.inStock || (product.stockQuantity ?? 0) <= 0)) {
@@ -156,6 +164,11 @@ export const useCartStore = create<CartState>()(
 
               if (!matches) return item;
 
+              if (!hasValidPrice(item.product, itemMode)) {
+                warning = `"${item.product.name}" fue removido porque su presentación ya no tiene precio disponible.`;
+                return { ...item, quantity: 0 };
+              }
+
               // Calcular stock disponible excluyendo la cantidad actual de este mismo ítem
               const otherItems = state.items.filter(
                 (i) => !(i.product.id === productId && (i.purchaseMode || 'unidad') === itemMode)
@@ -208,6 +221,14 @@ export const useCartStore = create<CartState>()(
               (i.purchaseMode || 'unidad') === currentMode
           );
           if (!sourceItem) return state;
+
+          if (!hasValidPrice(sourceItem.product, nextMode)) {
+            const label = nextMode === 'caja' ? 'caja' : 'unidad';
+            return {
+              ...state,
+              lastStockWarning: `La presentación por ${label} de "${sourceItem.product.name}" no tiene precio disponible.`,
+            };
+          }
 
           const otherItems = state.items.filter(
             (i) =>
@@ -280,7 +301,12 @@ export const useCartStore = create<CartState>()(
 
           for (const item of state.items) {
             const latest = freshMap.get(item.product.id);
+            const mode = item.purchaseMode || 'unidad';
             if (!latest) {
+              if (!hasValidPrice(item.product, mode)) {
+                warning = `"${item.product.name}" fue removido porque no tiene precio disponible.`;
+                continue;
+              }
               nextItems.push(item);
               continue;
             }
@@ -288,7 +314,10 @@ export const useCartStore = create<CartState>()(
               warning = `"${latest.name}" ya no está disponible en la tienda.`;
               continue;
             }
-            const mode = item.purchaseMode || 'unidad';
+            if (!hasValidPrice(latest, mode)) {
+              warning = `"${latest.name}" ya no tiene precio disponible en esta presentación.`;
+              continue;
+            }
             const maxAllowed = getMaxAllowedQuantity(latest, mode, nextItems);
             if (!latest.allowBackorder && maxAllowed <= 0) {
               warning = `"${latest.name}" se quedó sin stock suficiente.`;
@@ -323,6 +352,17 @@ export const useCartStore = create<CartState>()(
     {
       name: 'gran-catador-cart',
       partialize: (state) => ({ items: state.items, notes: state.notes }),
+      onRehydrateStorage: () => (state) => {
+        if (!state || !Array.isArray(state.items)) return;
+        const validItems = state.items.filter((item) =>
+          hasValidPrice(item.product, item.purchaseMode || 'unidad')
+        );
+        if (validItems.length !== state.items.length) {
+          state.items = validItems;
+          state.lastStockWarning =
+            'Se removieron artículos sin precio válido de tu carrito guardado.';
+        }
+      },
     }
   )
 );

@@ -1,19 +1,41 @@
 import { CartItem, Product, PurchaseMode, SaleMode } from '@/types';
 
 /**
- * Devuelve el modo de compra inicial permitido según la configuración del artículo.
+ * Valida estrictamente si una presentación posee un precio vendible mayor a $0.
+ */
+export function hasValidPrice(
+  product: Product,
+  mode: PurchaseMode = 'unidad'
+): boolean {
+  if (mode === 'caja') {
+    return (
+      typeof product.boxPriceUsd === 'number' &&
+      Number.isFinite(product.boxPriceUsd) &&
+      product.boxPriceUsd > 0
+    );
+  }
+  return (
+    typeof product.priceUsd === 'number' &&
+    Number.isFinite(product.priceUsd) &&
+    product.priceUsd > 0
+  );
+}
+
+/**
+ * Devuelve el modo de compra inicial permitido según la configuración y precio válido.
  */
 export function getDefaultPurchaseMode(product: Product): PurchaseMode {
   if (product.saleMode === 'solo_caja') return 'caja';
+  if (!hasValidPrice(product, 'unidad') && canBuyBox(product)) return 'caja';
   return 'unidad';
 }
 
 export function canBuyUnit(product: Product): boolean {
-  return (product.saleMode || 'ambos') !== 'solo_caja';
+  return (product.saleMode || 'ambos') !== 'solo_caja' && hasValidPrice(product, 'unidad');
 }
 
 export function canBuyBox(product: Product): boolean {
-  return (product.saleMode || 'ambos') !== 'solo_unidad';
+  return (product.saleMode || 'ambos') !== 'solo_unidad' && hasValidPrice(product, 'caja');
 }
 
 /**
@@ -31,20 +53,22 @@ export function getUnitsPerPurchaseMode(
 
 /**
  * Devuelve el precio unitario en USD según la modalidad elegida ('unidad' o 'caja').
+ * Nunca hereda ni multiplica el precio de unidad hacia caja si el precio de caja es <= 0.
  */
 export function getEffectivePriceUsd(
   product: Product,
   mode: PurchaseMode = 'unidad'
 ): number {
   if (mode === 'caja') {
-    if (product.boxPriceUsd && product.boxPriceUsd > 0) {
-      return Number(product.boxPriceUsd.toFixed(2));
+    if (hasValidPrice(product, 'caja')) {
+      return Number(product.boxPriceUsd!.toFixed(2));
     }
-    return Number(
-      (product.priceUsd * getUnitsPerPurchaseMode(product, 'caja')).toFixed(2)
-    );
+    return 0;
   }
-  return product.priceUsd;
+  if (hasValidPrice(product, 'unidad')) {
+    return Number(product.priceUsd.toFixed(2));
+  }
+  return 0;
 }
 
 /**
@@ -65,7 +89,7 @@ function getCommittedBaseUnits(
 
 /**
  * Calcula la cantidad máxima que se puede tener en el carrito para un producto y modalidad
- * sin superar jamás el stock real en unidades base (a menos que tenga venta sin stock activa).
+ * sin superar jamás el stock real ni permitir presentaciones sin precio válido (> 0).
  */
 export function getMaxAllowedQuantity(
   product: Product,
@@ -75,10 +99,10 @@ export function getMaxAllowedQuantity(
   const saleMode: SaleMode = product.saleMode || 'ambos';
   if (saleMode === 'solo_unidad' && mode === 'caja') return 0;
   if (saleMode === 'solo_caja' && mode === 'unidad') return 0;
+  if (!hasValidPrice(product, mode)) return 0;
 
   const totalStockUnits = Math.max(0, Math.floor(product.stockQuantity || 0));
 
-  // Si no permite venta sin stock y el inventario en FoxData es 0 o negativo
   if (!product.allowBackorder && totalStockUnits <= 0) {
     return 0;
   }
@@ -114,6 +138,18 @@ export function validateStockAddition(
   requiredUnits: number;
   message?: string;
 } {
+  if (!hasValidPrice(product, mode)) {
+    const label = mode === 'caja' ? 'caja' : 'unidad';
+    return {
+      allowed: false,
+      allowedQuantityToAdd: 0,
+      maxTotalForMode: 0,
+      availableUnitsTotal: Math.max(0, Math.floor(product.stockQuantity || 0)),
+      requiredUnits: 0,
+      message: `La presentación por ${label} de "${product.name}" no tiene precio disponible.`,
+    };
+  }
+
   const unitsPerItem = getUnitsPerPurchaseMode(product, mode);
   const existingItem = currentCartItems.find(
     (i) => i.product.id === product.id && (i.purchaseMode || 'unidad') === mode
@@ -167,8 +203,9 @@ export function validateStockAddition(
       maxTotalForMode,
       availableUnitsTotal: totalStockUnits,
       requiredUnits: (currentModeQty + availableToAdd) * unitsPerItem,
-      message: `Ajustado al máximo disponible en inventario (${maxTotalForMode} ${mode === 'caja' ? 'cajas' : 'unidades'
-        } = ${totalStockUnits} botellas/und).`,
+      message: `Ajustado al máximo disponible en inventario (${maxTotalForMode} ${
+        mode === 'caja' ? 'cajas' : 'unidades'
+      } = ${totalStockUnits} botellas/und).`,
     };
   }
 
@@ -180,4 +217,3 @@ export function validateStockAddition(
     requiredUnits,
   };
 }
-

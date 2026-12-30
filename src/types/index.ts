@@ -25,6 +25,8 @@ export interface Category {
 export type SaleMode = 'ambos' | 'solo_unidad' | 'solo_caja';
 export type PurchaseMode = 'unidad' | 'caja';
 export type TrendCategoryTab = 'mas_vendidos' | 'ofertas' | 'nuevos';
+export type ZeroPriceBehavior = 'hide' | 'show_unavailable';
+export type ZeroPriceIssue = 'unit' | 'box' | 'both' | null;
 
 export interface Product {
   id: string;
@@ -49,6 +51,9 @@ export interface Product {
   unitsPerBox?: number; // ej. 12, 24, 36
   boxPriceUsd?: number; // Precio por caja en USD
   boxUnitLabel?: string; // ej. "CAJA", "BULTO", "PACK"
+  unitPriceAvailable?: boolean; // true solo si precio unidad > 0
+  boxPriceAvailable?: boolean; // true solo si precio caja > 0
+  zeroPriceIssue?: ZeroPriceIssue; // inconsistencia detectada desde ERP/CMS
   allowBackorder?: boolean; // Permitir vender sin stock (global o por producto)
   hiddenFromStore?: boolean; // Ocultar aunque tenga existencia
   trendTab?: TrendCategoryTab;
@@ -169,6 +174,7 @@ export interface StoreConfig {
   catalogo_titulo?: string | null;
   catalogo_subtitulo?: string | null;
   permitir_venta_sin_stock_global?: boolean;
+  comportamiento_precio_cero?: ZeroPriceBehavior;
   compras_web_activas?: boolean;
   compras_pausadas_mensaje?: string | null;
   tienda_lat?: number;

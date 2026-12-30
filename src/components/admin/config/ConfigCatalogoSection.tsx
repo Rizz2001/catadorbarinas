@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, FolderKanban, LayoutGrid, PackageX, Sliders } from 'lucide-react';
+import { AlertTriangle, ArrowRight, FolderKanban, LayoutGrid, PackageX, Sliders } from 'lucide-react';
 import { Switch } from '@/components/admin/ui';
-import { StoreConfig } from '@/types';
+import { StoreConfig, ZeroPriceBehavior } from '@/types';
 
 interface ConfigCatalogoSectionProps {
   form: StoreConfig;
@@ -37,6 +37,35 @@ export function ConfigCatalogoSection({ form, onChange }: ConfigCatalogoSectionP
             value={Boolean(form.permitir_venta_sin_stock_global)}
             onChange={(checked) => onChange({ permitir_venta_sin_stock_global: checked })}
           />
+        </div>
+      </div>
+
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
+        <div className="flex items-start gap-2.5">
+          <AlertTriangle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" strokeWidth={1.5} />
+          <div>
+            <h2 className="text-xs font-black text-slate-900 uppercase">
+              Comportamiento Global ante Precio $0 en FoxData
+            </h2>
+            <p className="text-[11px] text-slate-600 mt-0.5">
+              Define qué ocurre en la tienda pública cuando una presentación (Unidad o Caja) llega con precio 0 desde la Lista 5 del ERP.
+            </p>
+          </div>
+        </div>
+        <div className="shrink-0 min-w-[230px]">
+          <select
+            aria-label="Comportamiento ante precio cero"
+            value={(form.comportamiento_precio_cero || 'show_unavailable') as ZeroPriceBehavior}
+            onChange={(e) =>
+              onChange({
+                comportamiento_precio_cero: e.target.value as ZeroPriceBehavior,
+              })
+            }
+            className="w-full min-h-[40px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-slate-900 focus:outline-none focus:border-catador-blue cursor-pointer"
+          >
+            <option value="show_unavailable">Mostrar como &ldquo;No disponible&rdquo; (deshabilitado)</option>
+            <option value="hide">Ocultar opción / producto en tienda</option>
+          </select>
         </div>
       </div>
 

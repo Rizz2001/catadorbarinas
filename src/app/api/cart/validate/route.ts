@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
 
     const resolved = await Promise.all(
       Array.from(uniqueTargets.values()).map(({ id, codGrupo }) =>
-        fetchProductById(id, codGrupo)
+        fetchProductById(id, codGrupo, true)
       )
     );
 

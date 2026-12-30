@@ -8,6 +8,7 @@ interface ProductCardTopActionsProps {
   isFav: boolean;
   inCartQty: number;
   canAddMore: boolean;
+  hasValidPrice?: boolean;
   isAdded: boolean;
   onToggleFavorite: (e: React.MouseEvent) => void;
   onQuickAdd: (e: React.MouseEvent) => void;
@@ -18,6 +19,7 @@ export function ProductCardTopActions({
   isFav,
   inCartQty,
   canAddMore,
+  hasValidPrice = true,
   isAdded,
   onToggleFavorite,
   onQuickAdd,
@@ -44,7 +46,13 @@ export function ProductCardTopActions({
           disabled={!canAddMore}
           onClick={onQuickAdd}
           aria-label={`Agregar 1 ${productName}`}
-          title={canAddMore ? 'Agregar en 1 clic' : 'Sin stock disponible'}
+          title={
+            canAddMore
+              ? 'Agregar en 1 clic'
+              : !hasValidPrice
+              ? 'Sin precio disponible'
+              : 'Sin stock disponible'
+          }
           className={cn(
             'pointer-events-auto relative flex h-9 w-9 sm:h-9 sm:w-9 items-center justify-center rounded-full transition-all shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EB9C53] after:absolute after:-inset-1.5 after:content-[""]',
             !canAddMore

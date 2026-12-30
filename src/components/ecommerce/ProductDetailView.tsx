@@ -13,10 +13,13 @@ import { useStoreConfigStore } from '@/store/useStoreConfigStore';
 import { useStoreSchedule } from '@/hooks/useStoreSchedule';
 import { IMAGE_FALLBACKS, resolveOfficialLogo } from '@/constants/config';
 import {
+  canBuyBox,
+  canBuyUnit,
   getDefaultPurchaseMode,
   getEffectivePriceUsd,
   getMaxAllowedQuantity,
   getUnitsPerPurchaseMode,
+  hasValidPrice,
 } from '@/lib/inventory';
 import { ProductDetailGallery } from './ProductDetailGallery';
 import { ProductPresentationSelector } from './ProductPresentationSelector';
@@ -60,9 +63,17 @@ export function ProductDetailView({ product, relatedProducts = [] }: ProductDeta
   const bcvRate = isHydrated ? rawBcvRate : DEFAULT_BCV_RATE;
 
   const unitsPerBox = getUnitsPerPurchaseMode(product, 'caja');
-  const unitPrices = formatPrices(getEffectivePriceUsd(product, 'unidad'), bcvRate);
-  const boxPrices = formatPrices(getEffectivePriceUsd(product, 'caja'), bcvRate);
+  const unitPriceUsd = getEffectivePriceUsd(product, 'unidad');
+  const boxPriceUsd = getEffectivePriceUsd(product, 'caja');
+  const hasUnitPrice = unitPriceUsd > 0;
+  const hasBoxPrice = boxPriceUsd > 0;
+  const hideZeroOptions = storeConfig?.comportamiento_precio_cero === 'hide';
+  const unitPrices = formatPrices(unitPriceUsd, bcvRate);
+  const boxPrices = formatPrices(boxPriceUsd, bcvRate);
   const activePriceUsd = getEffectivePriceUsd(product, mode);
+  const hasActivePrice =
+    hasValidPrice(product, mode) &&
+    (mode === 'unidad' ? canBuyUnit(product) : canBuyBox(product));
   const totalSelectionPrices = formatPrices(activePriceUsd * quantity, bcvRate);
 
   const otherCartItems = cartItems.filter(
@@ -71,11 +82,12 @@ export function ProductDetailView({ product, relatedProducts = [] }: ProductDeta
   const maxUnitsAllowed = getMaxAllowedQuantity(product, 'unidad', otherCartItems);
   const maxBoxesAllowed = getMaxAllowedQuantity(product, 'caja', otherCartItems);
   const currentMax = mode === 'caja' ? maxBoxesAllowed : maxUnitsAllowed;
-  const isOutOfStock = !product.allowBackorder && (!product.inStock || currentMax <= 0);
+  const isUnavailable =
+    !hasActivePrice || (!product.allowBackorder && (!product.inStock || currentMax <= 0));
   const safeQuantity =
     currentMax > 0
       ? Math.min(quantity, currentMax)
-      : product.allowBackorder
+      : product.allowBackorder && hasActivePrice
       ? Math.max(1, quantity)
       : 0;
 
@@ -86,7 +98,7 @@ export function ProductDetailView({ product, relatedProducts = [] }: ProductDeta
   };
 
   const handleAddToCart = () => {
-    if (!product.inStock || (currentMax <= 0 && !product.allowBackorder)) return;
+    if (isUnavailable) return;
     const res = addItem(product, safeQuantity, mode, true);
     if (res.added) {
       setIsAdded(true);
@@ -98,9 +110,10 @@ export function ProductDetailView({ product, relatedProducts = [] }: ProductDeta
   };
 
   const handleDirectBuy = () => {
-    if (!product.inStock || (currentMax <= 0 && !product.allowBackorder)) return;
+    if (isUnavailable) return;
     const res = addItem(product, safeQuantity, mode, false);
     if (res.added) router.push('/checkout');
+    else if (res.message) setFeedbackMsg(res.message);
   };
 
   const handleShare = () => {
@@ -179,14 +192,23 @@ export function ProductDetailView({ product, relatedProducts = [] }: ProductDeta
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block">
               {priceContextLabel}
             </span>
-            <p className="inline-flex items-start text-3xl font-black text-[#0F172A] tracking-tight leading-none">
-              <span className="text-[0.58em] font-extrabold mr-0.5 mt-[0.12em]">$</span>
-              <span>{intPart}</span>
-              <span className="text-[0.55em] font-extrabold ml-0.5 mt-[0.12em]">.{decPart}</span>
-            </p>
-            <p className="text-sm font-extrabold text-slate-600">
-              {totalSelectionPrices.vesFormatted} <span className="text-slate-500 font-bold">BCV</span>
-            </p>
+            {hasActivePrice ? (
+              <>
+                <p className="inline-flex items-start text-3xl font-black text-[#0F172A] tracking-tight leading-none">
+                  <span className="text-[0.58em] font-extrabold mr-0.5 mt-[0.12em]">$</span>
+                  <span>{intPart}</span>
+                  <span className="text-[0.55em] font-extrabold ml-0.5 mt-[0.12em]">.{decPart}</span>
+                </p>
+                <p className="text-sm font-extrabold text-slate-600">
+                  {totalSelectionPrices.vesFormatted} <span className="text-slate-500 font-bold">BCV</span>
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-lg font-black text-slate-700">No disponible</p>
+                <p className="text-xs font-bold text-slate-500">Sin precio configurado en catálogo</p>
+              </>
+            )}
           </div>
 
           <ProductPresentationSelector
@@ -194,6 +216,9 @@ export function ProductDetailView({ product, relatedProducts = [] }: ProductDeta
             mode={mode}
             unitsPerBox={unitsPerBox}
             maxBoxesAllowed={maxBoxesAllowed}
+            hasUnitPrice={hasUnitPrice}
+            hasBoxPrice={hasBoxPrice}
+            hideZeroOptions={hideZeroOptions}
             unitPriceFormatted={unitPrices.usdFormatted}
             boxPriceFormatted={boxPrices.usdFormatted}
             onModeSwitch={handleModeSwitch}
@@ -212,7 +237,8 @@ export function ProductDetailView({ product, relatedProducts = [] }: ProductDeta
             safeQuantity={safeQuantity}
             currentMax={currentMax}
             allowBackorder={product.allowBackorder}
-            isOutOfStock={isOutOfStock}
+            hasActivePrice={hasActivePrice}
+            isOutOfStock={isUnavailable}
             isAdded={isAdded}
             feedbackMsg={feedbackMsg}
             priceContextLabel={priceContextLabel}
@@ -239,7 +265,8 @@ export function ProductDetailView({ product, relatedProducts = [] }: ProductDeta
         safeQuantity={safeQuantity}
         currentMax={currentMax}
         allowBackorder={product.allowBackorder}
-        isOutOfStock={isOutOfStock}
+        hasActivePrice={hasActivePrice}
+        isOutOfStock={isUnavailable}
         isAdded={isAdded}
         purchasesPaused={schedule.purchasesDisabledByAdmin}
         onQuantityChange={setQuantity}

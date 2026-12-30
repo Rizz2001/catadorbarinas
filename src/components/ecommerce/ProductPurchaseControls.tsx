@@ -11,6 +11,10 @@ interface ProductPurchaseControlsProps {
   onModeChange: (mode: PurchaseMode) => void;
   unitsPerBox: number;
   boxAvailable: boolean;
+  unitPriceValid: boolean;
+  boxPriceValid: boolean;
+  activePriceValid: boolean;
+  hideZeroOptions?: boolean;
   isCompact: boolean;
   prices: { usdFormatted: string; vesFormatted: string };
   hasDiscount: boolean;
@@ -25,6 +29,10 @@ export function ProductPurchaseControls({
   onModeChange,
   unitsPerBox,
   boxAvailable,
+  unitPriceValid,
+  boxPriceValid,
+  activePriceValid,
+  hideZeroOptions = false,
   isCompact,
   prices,
   hasDiscount,
@@ -33,6 +41,8 @@ export function ProductPurchaseControls({
   onUpdateQuantity,
 }: ProductPurchaseControlsProps) {
   const { intPart, decPart } = splitUsdParts(prices.usdFormatted);
+  const showUnitOption = product.saleMode !== 'solo_caja' && (!hideZeroOptions || unitPriceValid || !boxPriceValid);
+  const showBoxOption = product.saleMode !== 'solo_unidad' && (!hideZeroOptions || boxPriceValid);
 
   return (
     <>
@@ -41,45 +51,61 @@ export function ProductPurchaseControls({
           <div className="w-full flex items-center justify-center rounded-full bg-[#F1F5F9] border border-slate-200/80 px-1 sm:px-2 py-1 text-[11px] sm:text-xs min-w-0">
             {product.saleMode === 'solo_caja' ? (
               <span className="font-black text-[#0F172A] py-0.5 tabular-nums truncate">
-                Caja Cerrada x{unitsPerBox}
+                {boxPriceValid ? `Caja Cerrada x${unitsPerBox}` : 'Caja · Sin precio'}
+              </span>
+            ) : !showBoxOption ? (
+              <span className="font-black text-[#0F172A] py-0.5 truncate">
+                {unitPriceValid ? 'Solo por Unidad' : 'Sin precio disponible'}
               </span>
             ) : (
               <>
+                {showUnitOption && (
+                  <button
+                    type="button"
+                    disabled={!unitPriceValid}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (unitPriceValid) onModeChange('unidad');
+                    }}
+                    className={cn(
+                      'flex-1 text-center py-0.5 px-1 sm:px-2 rounded-full transition-colors truncate',
+                      !unitPriceValid
+                        ? 'font-medium text-slate-400 cursor-not-allowed'
+                        : mode === 'unidad'
+                        ? 'font-black text-[#0F172A] bg-white shadow-2xs cursor-pointer'
+                        : 'font-semibold text-slate-600 hover:text-[#0F172A] cursor-pointer'
+                    )}
+                  >
+                    {unitPriceValid ? 'Unidad' : 'Und. N/D'}
+                  </button>
+                )}
+                {showUnitOption && showBoxOption && (
+                  <span className="text-slate-300 px-0.5 sm:px-1 select-none">|</span>
+                )}
                 <button
                   type="button"
+                  disabled={!boxAvailable || !boxPriceValid || product.saleMode === 'solo_unidad'}
                   onClick={(e) => {
                     e.preventDefault();
-                    onModeChange('unidad');
-                  }}
-                  className={cn(
-                    'flex-1 text-center py-0.5 px-1 sm:px-2 rounded-full transition-colors cursor-pointer truncate',
-                    mode === 'unidad'
-                      ? 'font-black text-[#0F172A] bg-white shadow-2xs'
-                      : 'font-semibold text-slate-600 hover:text-[#0F172A]'
-                  )}
-                >
-                  Unidad
-                </button>
-                <span className="text-slate-300 px-0.5 sm:px-1 select-none">|</span>
-                <button
-                  type="button"
-                  disabled={!boxAvailable || product.saleMode === 'solo_unidad'}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (boxAvailable && product.saleMode !== 'solo_unidad') {
+                    if (boxAvailable && boxPriceValid && product.saleMode !== 'solo_unidad') {
                       onModeChange('caja');
                     }
                   }}
+                  title={!boxPriceValid ? 'Caja sin precio disponible' : undefined}
                   className={cn(
                     'flex-1 text-center py-0.5 px-1 sm:px-2 rounded-full transition-colors truncate tabular-nums',
-                    !boxAvailable || product.saleMode === 'solo_unidad'
+                    !boxAvailable || !boxPriceValid || product.saleMode === 'solo_unidad'
                       ? 'font-medium text-slate-400 cursor-not-allowed'
                       : mode === 'caja'
                       ? 'font-black text-[#0F172A] bg-white shadow-2xs cursor-pointer'
                       : 'font-semibold text-slate-600 hover:text-[#0F172A] cursor-pointer'
                   )}
                 >
-                  {unitsPerBox > 1 ? `Caja x${unitsPerBox}` : 'Caja'}
+                  {!boxPriceValid
+                    ? 'Caja N/D'
+                    : unitsPerBox > 1
+                    ? `Caja x${unitsPerBox}`
+                    : 'Caja'}
                 </button>
               </>
             )}
@@ -94,20 +120,33 @@ export function ProductPurchaseControls({
         )}
       >
         <div className="flex flex-col items-start min-w-0 tabular-nums">
-          <span
-            className={cn(
-              'inline-flex items-start font-black tracking-tight leading-none text-[#0F172A]',
-              isCompact ? 'text-sm sm:text-base' : 'text-base sm:text-[21px]',
-              hasDiscount && 'text-[#0F172A]'
-            )}
-          >
-            <span className="text-[0.62em] font-extrabold mr-0.5 mt-[0.12em]">$</span>
-            <span>{intPart}</span>
-            <span className="text-[0.58em] font-extrabold ml-0.5 mt-[0.12em]">.{decPart}</span>
-          </span>
-          <span className="text-[11px] sm:text-xs font-semibold text-slate-500 mt-1 leading-tight truncate max-w-full">
-            {prices.vesFormatted}
-          </span>
+          {activePriceValid ? (
+            <>
+              <span
+                className={cn(
+                  'inline-flex items-start font-black tracking-tight leading-none text-[#0F172A]',
+                  isCompact ? 'text-sm sm:text-base' : 'text-base sm:text-[21px]',
+                  hasDiscount && 'text-[#0F172A]'
+                )}
+              >
+                <span className="text-[0.62em] font-extrabold mr-0.5 mt-[0.12em]">$</span>
+                <span>{intPart}</span>
+                <span className="text-[0.58em] font-extrabold ml-0.5 mt-[0.12em]">.{decPart}</span>
+              </span>
+              <span className="text-[11px] sm:text-xs font-semibold text-slate-500 mt-1 leading-tight truncate max-w-full">
+                {prices.vesFormatted}
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-xs font-extrabold text-slate-600">
+                No disponible
+              </span>
+              <span className="text-[11px] font-semibold text-slate-400 mt-1 leading-tight truncate max-w-full">
+                Sin precio
+              </span>
+            </>
+          )}
         </div>
 
         {/* Cápsula Sólida Navy '- N +' mostrada únicamente cuando el artículo está en el carrito */}

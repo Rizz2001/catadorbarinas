@@ -9,6 +9,7 @@ import { useCartTotals } from '@/hooks/useCartTotals';
 import { useStoreSchedule } from '@/hooks/useStoreSchedule';
 import { convertUsdToVes } from '@/lib/currency';
 import { calculateSmartDeliveryQuote, hasValidGpsCoordinates } from '@/lib/delivery';
+import { hasValidPrice } from '@/lib/inventory';
 import { supabase } from '@/lib/supabase';
 import { resendConfirmationEmailAction } from '@/actions/auth.actions';
 import type {
@@ -191,6 +192,17 @@ export function useCheckoutFlow() {
   const handleNextFromStep1 = () => {
     setErrorMessage(null);
     if (!schedule.isOpen) return setErrorMessage(schedule.closedMessage);
+    if (items.length === 0) {
+      return setErrorMessage('Tu carrito está vacío.');
+    }
+    const invalidPriceItem = items.find(
+      (it) => !hasValidPrice(it.product, it.purchaseMode || 'unidad')
+    );
+    if (invalidPriceItem) {
+      return setErrorMessage(
+        `El producto "${invalidPriceItem.product.name}" no tiene un precio válido disponible. Retíralo del carrito para continuar.`
+      );
+    }
     if (!deliveryData.nombre.trim() || !deliveryData.cedula.trim() || !deliveryData.telefono.trim()) {
       return setErrorMessage('Por favor completa tus datos obligatorios: Nombre, Cédula y Teléfono.');
     }
@@ -244,6 +256,15 @@ export function useCheckoutFlow() {
   const handleProcessOrder = async () => {
     setErrorMessage(null);
     if (!schedule.isOpen) return setErrorMessage(schedule.closedMessage);
+    if (items.length === 0) return setErrorMessage('Tu carrito está vacío.');
+    const invalidPriceItem = items.find(
+      (it) => !hasValidPrice(it.product, it.purchaseMode || 'unidad')
+    );
+    if (invalidPriceItem) {
+      return setErrorMessage(
+        `El producto "${invalidPriceItem.product.name}" tiene precio $0 o no disponible. Retíralo para continuar.`
+      );
+    }
     if (!userId) return setErrorMessage('Debes registrarte o iniciar sesión para poder procesar tu compra.');
     if (!isEmailConfirmed) {
       return setErrorMessage(

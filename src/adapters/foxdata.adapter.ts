@@ -1,4 +1,4 @@
-import { Product, DepartmentSlug, ProductCmsConfig } from '@/types';
+import { Product, DepartmentSlug, ProductCmsConfig, ZeroPriceBehavior, ZeroPriceIssue } from '@/types';
 import { IMAGE_FALLBACKS } from '@/constants/config';
 import { resolveCategoryMetadata } from '@/constants/fallback-products';
 
@@ -129,52 +129,49 @@ export function adaptFoxDataProduct(
     cmsConfigMap?.get(rawCode.toLowerCase()) ??
     cmsConfigMap?.get(id);
 
-  // En SmartVentas / Saint, el precio de venta al detal en divisas de Bodegón está en precioVentDiv5
-  const candidatePrices = [
-    raw.precioVentDiv5,
-    raw.precioVentDiv1,
-    raw.precioVentDiv2,
-    raw.precioVentDiv3,
-    raw.precioVentDiv4,
-    raw.precioVentDiv6,
-    raw.precioDiv5,
-    raw.precioDiv1,
-    Number(raw.precio_usd ?? 0),
-    Number(raw.precio ?? 0),
-  ];
-  const resolvedBasePrice = candidatePrices.find((p) => typeof p === 'number' && p > 0) ?? 0;
-  const basePriceUsd = Number(resolvedBasePrice.toFixed(2));
+  // En SmartVentas / Saint, el precio oficial al detal en divisas de Bodegón es exclusivamente precioVentDiv5.
+  // Si viene en 0, null o undefined, NO hereda listas mayoristas (Div1..4/6..8) ni inventa precio.
+  const hasSmartVentasUnitField =
+    raw.precioVentDiv5 !== undefined || raw.precioDiv5 !== undefined;
+  const rawUnitPrice = hasSmartVentasUnitField
+    ? Number(raw.precioVentDiv5 ?? 0)
+    : Number(raw.precio_usd ?? raw.precio ?? 0);
+  const basePriceUsd =
+    Number.isFinite(rawUnitPrice) && rawUnitPrice > 0
+      ? Number(rawUnitPrice.toFixed(2))
+      : 0;
 
-  // Si tiene precio de oferta en CMS o porcentaje de descuento en CMS, se aplica
+  // Si tiene precio de oferta en CMS o porcentaje de descuento en CMS, se aplica solo sobre precio > 0
   let priceUsd = basePriceUsd;
   let originalPriceUsd = raw.precio_regular_usd ?? raw.precio_regular
     ? Number(raw.precio_regular_usd ?? raw.precio_regular)
     : undefined;
 
-  if (cmsConfig?.precio_oferta_usd && Number(cmsConfig.precio_oferta_usd) > 0 && Number(cmsConfig.precio_oferta_usd) < basePriceUsd) {
-    priceUsd = Number(Number(cmsConfig.precio_oferta_usd).toFixed(2));
-    originalPriceUsd = basePriceUsd;
-  } else if (cmsConfig?.porcentaje_descuento_custom && cmsConfig.porcentaje_descuento_custom > 0 && cmsConfig.porcentaje_descuento_custom < 100) {
-    originalPriceUsd = basePriceUsd;
-    priceUsd = Number((basePriceUsd * (1 - cmsConfig.porcentaje_descuento_custom / 100)).toFixed(2));
+  if (basePriceUsd > 0) {
+    if (
+      cmsConfig?.precio_oferta_usd &&
+      Number(cmsConfig.precio_oferta_usd) > 0 &&
+      Number(cmsConfig.precio_oferta_usd) < basePriceUsd
+    ) {
+      priceUsd = Number(Number(cmsConfig.precio_oferta_usd).toFixed(2));
+      originalPriceUsd = basePriceUsd;
+    } else if (
+      cmsConfig?.porcentaje_descuento_custom &&
+      cmsConfig.porcentaje_descuento_custom > 0 &&
+      cmsConfig.porcentaje_descuento_custom < 100
+    ) {
+      originalPriceUsd = basePriceUsd;
+      priceUsd = Number((basePriceUsd * (1 - cmsConfig.porcentaje_descuento_custom / 100)).toFixed(2));
+    }
   }
 
-  // Configuración de Caja / Bulto consumida 100% de FoxData / SmartVentas
-  // Lista 5 (precioVentGrupDiv5) es el precio oficial de venta en divisas para Bodegón
-  const candidateBoxPrices = [
-    raw.precioVentGrupDiv5,
-    raw.precioVentGrupDiv1,
-    raw.precioVentGrupDiv2,
-    raw.precioVentGrupDiv3,
-    raw.precioVentGrupDiv4,
-    raw.precioVentGrupDiv6,
-    raw.precioVentGrupDiv7,
-    raw.precioVentGrupDiv8,
-    raw.precioGrupDiv5,
-    raw.precioGrupDiv1,
-  ];
-  const resolvedFoxBoxPrice = candidateBoxPrices.find((p) => typeof p === 'number' && p > 0);
-  const foxBoxPrice = resolvedFoxBoxPrice ? Number(resolvedFoxBoxPrice.toFixed(2)) : undefined;
+  // Configuración de Caja / Bulto: Lista 5 (precioVentGrupDiv5) es la única lista oficial de Bodegón.
+  // Si viene en 0, null o undefined (y no hay precio_caja_usd_custom en CMS), NO hereda ni multiplica el unitario.
+  const rawBoxPrice = Number(raw.precioVentGrupDiv5 ?? 0);
+  const foxBoxPrice =
+    Number.isFinite(rawBoxPrice) && rawBoxPrice > 0
+      ? Number(rawBoxPrice.toFixed(2))
+      : undefined;
 
   // Unidades por caja directo de FoxData (cantidadGrup)
   const defaultBoxSize = raw.codGrupo === '09' ? 24 : 12;
@@ -184,18 +181,34 @@ export function adaptFoxDataProduct(
       ? Math.round(cmsConfig.unidades_por_caja_custom)
       : foxBoxUnits;
 
-  // Precio final de caja: Si hay precio configurado en CMS se respeta, si no, se usa el de FoxData directamente
+  // Precio final de caja: Si hay precio configurado en CMS > 0 se respeta; si no, el de Lista 5 FoxData.
   const boxPriceUsd =
     cmsConfig?.precio_caja_usd_custom && Number(cmsConfig.precio_caja_usd_custom) > 0
       ? Number(Number(cmsConfig.precio_caja_usd_custom).toFixed(2))
       : foxBoxPrice;
 
-  // Si FoxData NO tiene precio de caja/bulto para este artículo y el CMS no definió uno personalizado,
-  // el artículo NO se vende por caja (se restringe a solo_unidad para evitar inventar precios).
-  const hasBoxPriceAvailable = typeof boxPriceUsd === 'number' && boxPriceUsd > 0;
+  const unitPriceAvailable = priceUsd > 0;
+  const boxPriceAvailable = typeof boxPriceUsd === 'number' && boxPriceUsd > 0;
 
-  const defaultSaleMode = hasBoxPriceAvailable
-    ? (raw.esAgrupado === 1 || (raw.cantidadGrup && raw.cantidadGrup > 1) ? 'ambos' : 'solo_unidad')
+  const boxExpectedByErpOrCms =
+    raw.esAgrupado === 1 ||
+    (typeof raw.cantidadGrup === 'number' && raw.cantidadGrup > 1) ||
+    cmsConfig?.modalidad_venta === 'ambos' ||
+    cmsConfig?.modalidad_venta === 'solo_caja';
+
+  const zeroPriceIssue: ZeroPriceIssue =
+    !unitPriceAvailable && boxExpectedByErpOrCms && !boxPriceAvailable
+      ? 'both'
+      : !unitPriceAvailable
+      ? 'unit'
+      : boxExpectedByErpOrCms && !boxPriceAvailable
+      ? 'box'
+      : null;
+
+  const defaultSaleMode = boxPriceAvailable
+    ? raw.esAgrupado === 1 || (raw.cantidadGrup && raw.cantidadGrup > 1)
+      ? 'ambos'
+      : 'solo_unidad'
     : 'solo_unidad';
 
   const saleMode = cmsConfig?.modalidad_venta ?? defaultSaleMode;
@@ -232,7 +245,16 @@ export function adaptFoxDataProduct(
 
   // Si es solo_caja y no permite backorder, requiere al menos unitsPerBox en stock para estar disponible
   const minRequiredStock = saleMode === 'solo_caja' ? unitsPerBox : 1;
-  const isAvailable = raw.suspendido === 0 && (stock >= minRequiredStock || allowBackorder);
+  const hasSellablePresentation =
+    saleMode === 'solo_caja'
+      ? boxPriceAvailable
+      : saleMode === 'solo_unidad'
+      ? unitPriceAvailable
+      : unitPriceAvailable || boxPriceAvailable;
+  const isAvailable =
+    raw.suspendido === 0 &&
+    hasSellablePresentation &&
+    (stock >= minRequiredStock || allowBackorder);
 
   const department = resolveDepartmentByGroup(raw.codGrupo);
   const { categoryLabel, searchKeywords } = resolveCategoryMetadata(raw.codGrupo, raw.codSubgrupo);
@@ -272,6 +294,9 @@ export function adaptFoxDataProduct(
     unitsPerBox,
     boxPriceUsd,
     boxUnitLabel,
+    unitPriceAvailable,
+    boxPriceAvailable,
+    zeroPriceIssue,
     allowBackorder,
     hiddenFromStore: Boolean(cmsConfig?.oculto_en_web),
     trendTab: cmsConfig?.categoria_tendencia ?? 'mas_vendidos',
@@ -293,7 +318,8 @@ export function adaptFoxDataProducts(
   imagesMap?: Map<string, string>,
   cmsConfigMap?: Map<string, ProductCmsConfig>,
   globalAllowBackorder = false,
-  includeHidden = false
+  includeHidden = false,
+  zeroPriceBehavior: ZeroPriceBehavior = 'show_unavailable'
 ): Product[] {
   if (!Array.isArray(rawList)) return [];
 
@@ -309,7 +335,17 @@ export function adaptFoxDataProducts(
         globalAllowBackorder
       );
     })
-    .filter((p) => (includeHidden ? true : !p.hiddenFromStore))
+    .filter((p) => {
+      if (includeHidden) return true;
+      if (p.hiddenFromStore) return false;
+      if (zeroPriceBehavior === 'hide') {
+        const mode = p.saleMode || 'ambos';
+        if (mode === 'solo_unidad') return Boolean(p.unitPriceAvailable);
+        if (mode === 'solo_caja') return Boolean(p.boxPriceAvailable);
+        return Boolean(p.unitPriceAvailable || p.boxPriceAvailable);
+      }
+      return true;
+    })
     .sort((a, b) => {
       if (a.inStock && !b.inStock) return -1;
       if (!a.inStock && b.inStock) return 1;

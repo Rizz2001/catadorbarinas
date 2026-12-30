@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Loader2, PackageOpen, Search } from 'lucide-react';
+import { AlertTriangle, Loader2, PackageOpen, Search } from 'lucide-react';
 import { SegmentedControl, SegmentedControlItem } from '@/components/admin/ui';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Product, ProductCmsConfig } from '@/types';
@@ -10,7 +10,7 @@ import { useAdminCatalogLookup } from '@/hooks/useAdminCatalogLookup';
 import { ProductConfigModal } from '../ProductConfigModal';
 import { AdminProductRuleRow } from './AdminProductRuleRow';
 
-type RuleFilterTab = 'all' | 'trends' | 'deals' | 'hidden';
+type RuleFilterTab = 'all' | 'zero_price' | 'trends' | 'deals' | 'hidden';
 
 interface AdminProductsRulesPanelProps {
   onPhotoUploaded?: () => void;
@@ -39,18 +39,21 @@ export function AdminProductsRulesPanel({ onPhotoUploaded }: AdminProductsRulesP
     let trends = 0;
     let deals = 0;
     let hidden = 0;
+    let zeroPrice = 0;
     catalogProducts.forEach((p) => {
       const cfg = configMap.get(p.id);
       if (cfg?.es_tendencia ?? p.isWeeklyTrend) trends++;
       if (cfg?.es_oferta_destacada ?? p.isDealOfTheDay) deals++;
       if (cfg?.oculto_en_web ?? p.hiddenFromStore) hidden++;
+      if (p.zeroPriceIssue || p.priceUsd <= 0) zeroPrice++;
     });
-    return { all: catalogProducts.length, trends, deals, hidden };
+    return { all: catalogProducts.length, zeroPrice, trends, deals, hidden };
   }, [catalogProducts, configMap]);
 
   const filteredProducts = useMemo(() => {
     return catalogProducts.filter((p) => {
       const cfg = configMap.get(p.id);
+      if (filterTab === 'zero_price') return Boolean(p.zeroPriceIssue || p.priceUsd <= 0);
       if (filterTab === 'trends') return Boolean(cfg?.es_tendencia ?? p.isWeeklyTrend);
       if (filterTab === 'deals') return Boolean(cfg?.es_oferta_destacada ?? p.isDealOfTheDay);
       if (filterTab === 'hidden') return Boolean(cfg?.oculto_en_web ?? p.hiddenFromStore);
@@ -119,12 +122,33 @@ export function AdminProductsRulesPanel({ onPhotoUploaded }: AdminProductsRulesP
             className="w-full"
           >
             <SegmentedControlItem value="all" label={`Todos (${tabCounts.all})`} />
+            <SegmentedControlItem value="zero_price" label={`Precio $0 (${tabCounts.zeroPrice})`} />
             <SegmentedControlItem value="trends" label={`Tendencias (${tabCounts.trends})`} />
             <SegmentedControlItem value="deals" label={`Ofertas (${tabCounts.deals})`} />
             <SegmentedControlItem value="hidden" label={`Ocultos (${tabCounts.hidden})`} />
           </SegmentedControl>
         </div>
       </div>
+
+      {tabCounts.zeroPrice > 0 && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <div className="flex items-start sm:items-center gap-2 text-amber-950 font-semibold">
+            <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" strokeWidth={1.8} />
+            <span>
+              <strong>{tabCounts.zeroPrice} artículo(s)</strong> en este departamento reportan precio <strong>$0</strong> en Unidad o Caja desde Lista 5 (FoxData ERP).
+            </span>
+          </div>
+          {filterTab !== 'zero_price' && (
+            <button
+              type="button"
+              onClick={() => setFilterTab('zero_price')}
+              className="shrink-0 rounded-lg bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 font-extrabold transition-colors cursor-pointer"
+            >
+              Ver alertas ($0)
+            </button>
+          )}
+        </div>
+      )}
 
       {loadingCatalog ? (
         <div className="p-12 flex items-center justify-center gap-2 text-sm font-bold text-slate-500">

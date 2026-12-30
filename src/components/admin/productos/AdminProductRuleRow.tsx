@@ -1,6 +1,6 @@
 'use client';
 
-import { Edit3, Eye, EyeOff, Flame, Package, TrendingUp } from 'lucide-react';
+import { AlertTriangle, Edit3, Eye, EyeOff, Flame, Package, TrendingUp } from 'lucide-react';
 import { Product, ProductCmsConfig } from '@/types';
 import { formatUsd } from '@/lib/currency';
 import { cn } from '@/lib/utils';
@@ -28,6 +28,17 @@ export function AdminProductRuleRow({
   const isDeal = Boolean(config?.es_oferta_destacada ?? product.isDealOfTheDay);
   const isHidden = Boolean(config?.oculto_en_web ?? product.hiddenFromStore);
   const unitsBox = config?.unidades_por_caja_custom || product.unitsPerBox || 12;
+  const zeroIssue = product.zeroPriceIssue;
+  const zeroIssueLabel =
+    zeroIssue === 'both'
+      ? 'Unidad y Caja en $0'
+      : zeroIssue === 'unit'
+      ? 'Unidad sin precio ($0)'
+      : zeroIssue === 'box'
+      ? 'Caja sin precio ($0)'
+      : product.priceUsd <= 0
+      ? 'Sin precio ($0)'
+      : null;
 
   return (
     <div
@@ -52,11 +63,22 @@ export function AdminProductRuleRow({
               ? `Solo Caja x${unitsBox}`
               : `Unidad y Caja x${unitsBox}`}
           </span>
+          {zeroIssueLabel && (
+            <span className="inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
+              <span>{zeroIssueLabel}</span>
+            </span>
+          )}
         </div>
         <div className="flex items-baseline gap-2 mt-1.5">
           <h3 className="text-sm font-black text-slate-900 truncate">{product.name}</h3>
-          <span className="text-sm font-black text-catador-blue tabular-nums shrink-0">
-            {formatUsd(product.priceUsd)}
+          <span
+            className={cn(
+              'text-sm font-black tabular-nums shrink-0',
+              product.priceUsd > 0 ? 'text-catador-blue' : 'text-rose-600'
+            )}
+          >
+            {product.priceUsd > 0 ? formatUsd(product.priceUsd) : 'Sin precio ($0)'}
           </span>
         </div>
       </div>

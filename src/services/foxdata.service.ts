@@ -333,6 +333,7 @@ async function fetchFullGroupArticulos(
   ]);
 
   const globalAllowBackorder = Boolean(storeConfig?.permitir_venta_sin_stock_global);
+  const zeroPriceBehavior = storeConfig?.comportamiento_precio_cero || 'show_unavailable';
 
   return adaptFoxDataProducts(
     rawList,
@@ -340,7 +341,8 @@ async function fetchFullGroupArticulos(
     imagesMap,
     cmsConfigMap,
     globalAllowBackorder,
-    includeHidden
+    includeHidden,
+    zeroPriceBehavior
   );
 }
 
@@ -374,18 +376,19 @@ const ALL_ACTIVE_GROUPS = ['01', '02', '09', '11', '05', '14', '08', '03', '06',
  */
 export async function fetchProductById(
   id: string,
-  groupHint?: string
+  groupHint?: string,
+  includeHidden = false
 ): Promise<Product | null> {
   try {
     if (groupHint) {
-      const products = await fetchFullGroupArticulos(groupHint, false);
+      const products = await fetchFullGroupArticulos(groupHint, includeHidden);
       const match = products.find((p) => p.id === id || p.sku === id);
       if (match) return match;
     }
 
     for (const grupo of ALL_ACTIVE_GROUPS) {
       if (grupo === groupHint) continue;
-      const products = await fetchFullGroupArticulos(grupo, false);
+      const products = await fetchFullGroupArticulos(grupo, includeHidden);
       const match = products.find((p) => p.id === id || p.sku === id);
       if (match) return match;
     }
@@ -463,8 +466,10 @@ export async function fetchHomeCuratedSections(): Promise<{
   const primaryGroups = ['01', '09', '02', '11', '05'];
   const groupLists = await Promise.all(primaryGroups.map((g) => fetchFullGroupArticulos(g, false)));
   const pool = groupLists.flat();
-  const inStockPool = pool.filter((p) => p.inStock && p.priceUsd > 0);
-  const basePool = inStockPool.length >= 6 ? inStockPool : pool;
+  const inStockPool = pool.filter(
+    (p) => p.inStock && (p.priceUsd > 0 || (p.boxPriceUsd && p.boxPriceUsd > 0))
+  );
+  const basePool = inStockPool.length >= 6 ? inStockPool : pool.filter((p) => p.priceUsd > 0);
 
   const cmsDeals = basePool.filter((p) => p.isDealOfTheDay);
   const cmsTrends = basePool.filter((p) => p.isWeeklyTrend);

@@ -10,6 +10,7 @@ import {
   getEffectivePriceUsd,
   getMaxAllowedQuantity,
   getUnitsPerPurchaseMode,
+  hasValidPrice,
 } from '@/lib/inventory';
 import { useCartStore } from '@/store/useCartStore';
 import { IMAGE_FALLBACKS } from '@/constants/config';
@@ -35,6 +36,7 @@ export function CartDrawerItemRow({
   const { product, quantity, purchaseMode } = item;
   const mode: PurchaseMode = purchaseMode || 'unidad';
   const unitPriceUsd = getEffectivePriceUsd(product, mode);
+  const priceValid = hasValidPrice(product, mode);
   const itemPrices = formatPrices(unitPriceUsd * quantity, bcvRate);
   const unitsPerBox = getUnitsPerPurchaseMode(product, 'caja');
   const supportsBothModes = canBuyUnit(product) && canBuyBox(product);
@@ -129,12 +131,20 @@ export function CartDrawerItemRow({
 
         <div className="flex items-center justify-between gap-2 mt-2.5">
           <div className="tabular-nums">
-            <p className="text-sm font-black text-slate-900 leading-none">
-              {itemPrices.usdFormatted}
-            </p>
-            <p className="text-xs font-bold text-slate-600 mt-0.5">
-              {itemPrices.vesFormatted}
-            </p>
+            {priceValid ? (
+              <>
+                <p className="text-sm font-black text-slate-900 leading-none">
+                  {itemPrices.usdFormatted}
+                </p>
+                <p className="text-xs font-bold text-slate-600 mt-0.5">
+                  {itemPrices.vesFormatted}
+                </p>
+              </>
+            ) : (
+              <span className="inline-block rounded-full bg-rose-50 border border-rose-200 px-2 py-0.5 text-[11px] font-bold text-rose-700">
+                Sin precio válido
+              </span>
+            )}
           </div>
 
           <div className="inline-flex items-center rounded-full bg-catador-blue text-white px-1 py-0.5 shadow-2xs tabular-nums">

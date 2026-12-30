@@ -80,7 +80,9 @@ export function HeaderSearchDropdown({
               !rawImg || rawImg === IMAGE_FALLBACKS.product || rawImg.includes('logo');
             const imgSrc = hasNoImg ? cmsLogo : rawImg;
             const isItemAdded = addedId === product.id;
+            const hasPrice = effectiveUsd > 0;
             const canBuy =
+              hasPrice &&
               (product.inStock || product.allowBackorder) &&
               ((product.stockQuantity ?? 0) > 0 || product.allowBackorder);
 
@@ -116,12 +118,20 @@ export function HeaderSearchDropdown({
                     {product.name}
                   </h4>
                   <div className="flex flex-wrap items-baseline gap-2 mt-0.5 tabular-nums">
-                    <span className="text-[13px] font-black text-slate-900">
-                      {prices.usdFormatted}
-                    </span>
-                    <span className="text-xs font-bold text-slate-600">
-                      {prices.vesFormatted}
-                    </span>
+                    {hasPrice ? (
+                      <>
+                        <span className="text-[13px] font-black text-slate-900">
+                          {prices.usdFormatted}
+                        </span>
+                        <span className="text-xs font-bold text-slate-600">
+                          {prices.vesFormatted}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-xs font-extrabold text-slate-500">
+                        No disponible · Sin precio
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -133,7 +143,13 @@ export function HeaderSearchDropdown({
                     e.stopPropagation();
                     if (canBuy) onAddProduct(product);
                   }}
-                  title={!canBuy ? 'Agotado en inventario' : `Agregar ${product.name} al carrito`}
+                  title={
+                    !hasPrice
+                      ? 'Sin precio disponible'
+                      : !canBuy
+                      ? 'Agotado en inventario'
+                      : `Agregar ${product.name} al carrito`
+                  }
                   aria-label={`Agregar ${product.name} al carrito`}
                   className={cn(
                     'flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors',

@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from 'react';
 import Image from 'next/image';
-import { Camera, Loader2, Package, Save } from 'lucide-react';
+import { AlertTriangle, Camera, Loader2, Package, Save } from 'lucide-react';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { Layout, LayoutContent, LayoutFooter } from '@astryxdesign/core/Layout';
 import { Button } from '@astryxdesign/core/Button';
@@ -123,6 +123,21 @@ export function ProductConfigModal({
                   <span>{uploadingPhoto ? 'Subiendo...' : 'Cambiar Foto'}</span>
                 </button>
               </div>
+
+              {(product.zeroPriceIssue || product.priceUsd <= 0) && (
+                <div className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900 font-semibold">
+                  <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" strokeWidth={1.8} />
+                  <div>
+                    <p className="font-black">Inconsistencia de precio detectada en FoxData (Lista 5)</p>
+                    <p className="text-[11px] text-rose-800 mt-0.5">
+                      {product.zeroPriceIssue === 'both' || product.priceUsd <= 0
+                        ? 'La presentación por Unidad llegó en $0 (sin precio vendible en Bodegón).'
+                        : 'El artículo está marcado para Caja pero llegó sin precio de caja en Lista 5.'}{' '}
+                      Puedes definir un precio de caja manual abajo, cambiar la modalidad o ocultarlo en la web.
+                    </p>
+                  </div>
+                </div>
+              )}
 
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
                 <h4 className="font-black text-slate-900 flex items-center gap-1.5 uppercase">

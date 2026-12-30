@@ -11,6 +11,7 @@ interface ProductDetailBuyBoxProps {
   safeQuantity: number;
   currentMax: number;
   allowBackorder?: boolean;
+  hasActivePrice?: boolean;
   isOutOfStock: boolean;
   isAdded: boolean;
   feedbackMsg: string | null;
@@ -30,6 +31,7 @@ export function ProductDetailBuyBox({
   safeQuantity,
   currentMax,
   allowBackorder,
+  hasActivePrice = true,
   isOutOfStock,
   isAdded,
   feedbackMsg,
@@ -57,14 +59,23 @@ export function ProductDetailBuyBox({
         <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block">
           {priceContextLabel}
         </span>
-        <p className="inline-flex items-start text-3xl font-black text-[#0F172A] tracking-tight leading-none">
-          <span className="text-[0.58em] font-extrabold mr-0.5 mt-[0.12em]">$</span>
-          <span>{intPart}</span>
-          <span className="text-[0.55em] font-extrabold ml-0.5 mt-[0.12em]">.{decPart}</span>
-        </p>
-        <p className="text-sm font-extrabold text-slate-600">
-          {totalVesFormatted} <span className="text-slate-500 font-bold">BCV</span>
-        </p>
+        {hasActivePrice ? (
+          <>
+            <p className="inline-flex items-start text-3xl font-black text-[#0F172A] tracking-tight leading-none">
+              <span className="text-[0.58em] font-extrabold mr-0.5 mt-[0.12em]">$</span>
+              <span>{intPart}</span>
+              <span className="text-[0.55em] font-extrabold ml-0.5 mt-[0.12em]">.{decPart}</span>
+            </p>
+            <p className="text-sm font-extrabold text-slate-600">
+              {totalVesFormatted} <span className="text-slate-500 font-bold">BCV</span>
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="text-xl font-black text-slate-700">No disponible</p>
+            <p className="text-xs font-bold text-slate-500">Sin precio configurado en catálogo</p>
+          </>
+        )}
       </div>
 
       <div className="space-y-2.5">
@@ -146,7 +157,9 @@ export function ProductDetailBuyBox({
         >
           {isAdded ? <Check className="h-4 w-4" strokeWidth={1.5}/> : <ShoppingCart className="h-4 w-4 text-[#EB9C53]" strokeWidth={1.5}/>}
           <span>
-            {isOutOfStock
+            {!hasActivePrice
+              ? 'No disponible'
+              : isOutOfStock
               ? 'Agotado en Bodegón'
               : isAdded
               ? '¡Agregado!'
@@ -167,7 +180,9 @@ export function ProductDetailBuyBox({
         >
           <Zap className="h-4 w-4 text-[#D99B38]" strokeWidth={1.5}/>
           <span>
-            {isOutOfStock
+            {!hasActivePrice
+              ? 'Sin precio disponible'
+              : isOutOfStock
               ? 'Sin Existencias'
               : purchasesPaused
               ? 'Compras web pausadas'

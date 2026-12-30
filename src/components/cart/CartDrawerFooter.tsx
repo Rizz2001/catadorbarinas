@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
 import { useStoreSchedule } from '@/hooks/useStoreSchedule';
 import { useAuthSession } from '@/hooks/useAuthSession';
+import { useCartStore } from '@/store/useCartStore';
+import { hasValidPrice } from '@/lib/inventory';
 import { StoreClosedBanner } from '@/components/checkout/StoreClosedBanner';
 import { CheckoutAuthBottomSheet } from '@/components/checkout/CheckoutAuthBottomSheet';
 import { CartPriceSummaryRows } from './CartPriceSummaryRows';
@@ -32,10 +34,16 @@ export function CartDrawerFooter({
   const router = useRouter();
   const schedule = useStoreSchedule();
   const { isAuthenticated } = useAuthSession();
+  const items = useCartStore((state) => state.items);
   const [showAuthSheet, setShowAuthSheet] = useState(false);
 
+  const hasInvalidPriceItem = items.some(
+    (it) => !hasValidPrice(it.product, it.purchaseMode || 'unidad')
+  );
+  const checkoutBlocked = schedule.purchasesDisabledByAdmin || hasInvalidPriceItem;
+
   const handleCheckoutClick = () => {
-    if (schedule.purchasesDisabledByAdmin) return;
+    if (checkoutBlocked) return;
     if (isAuthenticated === false) {
       setShowAuthSheet(true);
       return;
@@ -59,12 +67,18 @@ export function CartDrawerFooter({
 
         <button
           type="button"
-          disabled={schedule.purchasesDisabledByAdmin}
+          disabled={checkoutBlocked}
           onClick={handleCheckoutClick}
           className="w-full min-h-[48px] px-5 rounded-full bg-catador-navy hover:bg-catador-blue disabled:bg-slate-300 disabled:text-slate-600 disabled:cursor-not-allowed text-white font-extrabold text-sm flex items-center justify-center gap-2 transition-colors active:scale-[0.99] cursor-pointer"
         >
-          <span>{schedule.purchasesDisabledByAdmin ? 'Compras web pausadas' : 'Ir a pagar'}</span>
-          {!schedule.purchasesDisabledByAdmin && <ArrowRight className="h-4 w-4" strokeWidth={2} />}
+          <span>
+            {schedule.purchasesDisabledByAdmin
+              ? 'Compras web pausadas'
+              : hasInvalidPriceItem
+              ? 'Revisa artículos sin precio'
+              : 'Ir a pagar'}
+          </span>
+          {!checkoutBlocked && <ArrowRight className="h-4 w-4" strokeWidth={2} />}
         </button>
       </div>
 

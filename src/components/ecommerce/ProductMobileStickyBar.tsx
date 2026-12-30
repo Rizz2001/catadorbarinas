@@ -7,6 +7,7 @@ interface ProductMobileStickyBarProps {
   safeQuantity: number;
   currentMax: number;
   allowBackorder?: boolean;
+  hasActivePrice?: boolean;
   isOutOfStock: boolean;
   isAdded: boolean;
   purchasesPaused?: boolean;
@@ -22,6 +23,7 @@ export function ProductMobileStickyBar({
   safeQuantity,
   currentMax,
   allowBackorder,
+  hasActivePrice = true,
   isOutOfStock,
   isAdded,
   purchasesPaused = false,
@@ -74,7 +76,9 @@ export function ProductMobileStickyBar({
             <ShoppingCart className="h-4 w-4 shrink-0 text-[#EB9C53]" strokeWidth={1.75} />
           )}
           <span className="truncate">
-            {isOutOfStock
+            {!hasActivePrice
+              ? 'No disponible'
+              : isOutOfStock
               ? 'Agotado'
               : isAdded
               ? '¡Agregado!'
@@ -96,7 +100,9 @@ export function ProductMobileStickyBar({
       >
         <Zap className="h-4 w-4 text-[#D99B38] shrink-0" strokeWidth={1.75} />
         <span>
-          {isOutOfStock
+          {!hasActivePrice
+            ? 'Sin precio disponible'
+            : isOutOfStock
             ? 'Sin Existencias'
             : purchasesPaused
             ? 'Compras web pausadas'

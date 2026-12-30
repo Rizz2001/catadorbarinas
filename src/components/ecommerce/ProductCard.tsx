@@ -12,10 +12,13 @@ import { useBcvStore } from '@/store/useBcvStore';
 import { useStoreConfigStore } from '@/store/useStoreConfigStore';
 import { IMAGE_FALLBACKS, resolveOfficialLogo } from '@/constants/config';
 import {
+  canBuyBox,
+  canBuyUnit,
   getDefaultPurchaseMode,
   getEffectivePriceUsd,
   getMaxAllowedQuantity,
   getUnitsPerPurchaseMode,
+  hasValidPrice,
 } from '@/lib/inventory';
 import { ProductPurchaseControls } from './ProductPurchaseControls';
 import { ProductOverlayBadge, ProductStockStatus } from './ProductStockBadge';
@@ -61,9 +64,17 @@ export function ProductCard({ product, className, isCompact = false, staggerInde
 
   const unitsPerBox = getUnitsPerPurchaseMode(product, 'caja');
   const activePriceUsd = getEffectivePriceUsd(product, mode);
+  const unitPriceValid = canBuyUnit(product);
+  const boxPriceValid = canBuyBox(product);
+  const activePriceValid =
+    hasValidPrice(product, mode) &&
+    (mode === 'unidad' ? unitPriceValid : boxPriceValid);
+  const hideZeroOptions = storeConfig?.comportamiento_precio_cero === 'hide';
   const prices = formatPrices(activePriceUsd, bcvRate);
   const hasDiscount = Boolean(
-    product.originalPriceUsd && product.originalPriceUsd > product.priceUsd
+    activePriceValid &&
+      product.originalPriceUsd &&
+      product.originalPriceUsd > product.priceUsd
   );
 
   const otherCartItems = cartItems.filter(
@@ -71,14 +82,15 @@ export function ProductCard({ product, className, isCompact = false, staggerInde
   );
   const maxForCurrentMode = getMaxAllowedQuantity(product, mode, otherCartItems);
   const maxForBox = getMaxAllowedQuantity(product, 'caja', otherCartItems);
-  const boxAvailable = maxForBox > 0 || Boolean(product.allowBackorder);
+  const boxAvailable = boxPriceValid && (maxForBox > 0 || Boolean(product.allowBackorder));
 
   const currentCartItem = cartItems.find(
     (i) => i.product.id === product.id && (i.purchaseMode || 'unidad') === mode
   );
   const inCartQty = currentCartItem ? currentCartItem.quantity : 0;
   const canAddMore = Boolean(
-    (product.inStock || product.allowBackorder) &&
+    activePriceValid &&
+      (product.inStock || product.allowBackorder) &&
       (product.allowBackorder || (maxForCurrentMode > 0 && inCartQty < maxForCurrentMode))
   );
 
@@ -113,6 +125,7 @@ export function ProductCard({ product, className, isCompact = false, staggerInde
         isFav={isFav}
         inCartQty={inCartQty}
         canAddMore={canAddMore}
+        hasValidPrice={activePriceValid}
         isAdded={isAdded}
         onToggleFavorite={(e) => {
           e.preventDefault();
@@ -182,6 +195,10 @@ export function ProductCard({ product, className, isCompact = false, staggerInde
           onModeChange={setMode}
           unitsPerBox={unitsPerBox}
           boxAvailable={boxAvailable}
+          unitPriceValid={unitPriceValid}
+          boxPriceValid={boxPriceValid}
+          activePriceValid={activePriceValid}
+          hideZeroOptions={hideZeroOptions}
           isCompact={isCompact}
           prices={prices}
           hasDiscount={hasDiscount}

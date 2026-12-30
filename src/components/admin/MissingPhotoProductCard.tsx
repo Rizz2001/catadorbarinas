@@ -134,8 +134,12 @@ export function MissingPhotoProductCard({
           <h3 className="font-extrabold text-slate-900 text-xs line-clamp-2 leading-snug">
             {product.name}
           </h3>
-          <p className="text-[11px] font-black text-catador-blue tabular-nums">
-            {formatUsd(product.priceUsd)}
+          <p className="text-[11px] font-black tabular-nums text-catador-blue">
+            {product.priceUsd > 0 ? (
+              formatUsd(product.priceUsd)
+            ) : (
+              <span className="text-rose-600">Sin precio ($0)</span>
+            )}
           </p>
         </div>
       </div>

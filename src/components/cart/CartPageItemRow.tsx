@@ -10,6 +10,7 @@ import {
   getEffectivePriceUsd,
   getMaxAllowedQuantity,
   getUnitsPerPurchaseMode,
+  hasValidPrice,
 } from '@/lib/inventory';
 import { IMAGE_FALLBACKS } from '@/constants/config';
 import { cn } from '@/lib/utils';
@@ -36,6 +37,7 @@ export function CartPageItemRow({
   const { product, quantity, purchaseMode } = item;
   const mode = purchaseMode || 'unidad';
   const unitPriceUsd = getEffectivePriceUsd(product, mode);
+  const priceValid = hasValidPrice(product, mode);
   const itemPrices = formatPrices(unitPriceUsd * quantity, bcvRate);
   const unitPrices = formatPrices(unitPriceUsd, bcvRate);
   const unitsPerBox = getUnitsPerPurchaseMode(product, 'caja');
@@ -145,8 +147,16 @@ export function CartPageItemRow({
         </div>
 
         <div className="text-right min-w-[85px] tabular-nums">
-          <p className="text-sm font-black text-slate-900">{itemPrices.usdFormatted}</p>
-          <p className="text-xs font-bold text-slate-600">{itemPrices.vesFormatted}</p>
+          {priceValid ? (
+            <>
+              <p className="text-sm font-black text-slate-900">{itemPrices.usdFormatted}</p>
+              <p className="text-xs font-bold text-slate-600">{itemPrices.vesFormatted}</p>
+            </>
+          ) : (
+            <span className="inline-block rounded-full bg-rose-50 border border-rose-200 px-2 py-0.5 text-[11px] font-bold text-rose-700">
+              Sin precio
+            </span>
+          )}
         </div>
 
         <button
