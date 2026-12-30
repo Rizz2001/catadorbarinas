@@ -111,14 +111,7 @@ async function getFoxDataToken(forceRefresh = false): Promise<string> {
   return inflightTokenPromise;
 }
 
-const RAW_API_BASE = (
-  process.env.FOXDATA_API_BASE_URL || 'https://apismartventas.foxdata.app/api/v1'
-)
-  .trim()
-  .replace(/\/+$/, '');
-const API_V1_BASE = RAW_API_BASE.endsWith('/api/v1')
-  ? RAW_API_BASE
-  : `${RAW_API_BASE}/api/v1`;
+const API_V1_BASE = 'https://apismartventas.foxdata.app/api/v1';
 const DEPOSITO_BODEGON = process.env.FOXDATA_DEPOSITO_BODEGON || '01';
 
 interface CacheItem<T> {
