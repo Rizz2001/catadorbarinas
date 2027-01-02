@@ -323,6 +323,33 @@ export async function createOrder(payload: CreateOrderPayload): Promise<PedidoCo
   if (!usuarioId) {
     throw new OrderError('Sesión de usuario requerida para crear el pedido.', 401);
   }
+
+  const supabaseAdmin = getSupabaseAdmin();
+  const { data: customerPerfil } = await supabaseAdmin
+    .from('perfiles')
+    .select('rol, suspendido, correo_confirmado')
+    .eq('id', usuarioId)
+    .maybeSingle();
+
+  const typedCustomerPerfil = customerPerfil as {
+    rol?: string;
+    suspendido?: boolean;
+    correo_confirmado?: boolean;
+  } | null;
+
+  if (typedCustomerPerfil?.suspendido) {
+    throw new OrderError('Tu cuenta se encuentra suspendida. Contacta a soporte.', 403);
+  }
+  if (
+    typedCustomerPerfil &&
+    typedCustomerPerfil.rol !== 'admin' &&
+    typedCustomerPerfil.correo_confirmado !== true
+  ) {
+    throw new OrderError(
+      'Debes confirmar tu correo electrónico antes de procesar tu pedido.',
+      403
+    );
+  }
   if (!clienteNombre || !clienteTelefono || !clienteCedula) {
     throw new OrderError('Completa nombre, teléfono y cédula para procesar tu pedido.', 400);
   }
@@ -414,7 +441,6 @@ export async function createOrder(payload: CreateOrderPayload): Promise<PedidoCo
       payload.tipoEntrega === 'pickup' ? 'pickup' : deliveryQuote.transportType,
   };
 
-  const supabaseAdmin = getSupabaseAdmin();
   const { data: pedidoInserted, error: pedidoError } = await supabaseAdmin
     .from('pedidos')
     .insert(pedidoData)

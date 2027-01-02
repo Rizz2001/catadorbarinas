@@ -63,11 +63,15 @@ async function getFoxDataToken(forceRefresh = false): Promise<string> {
   }
 
   const authUrl = process.env.FOXDATA_AUTH_URL || 'https://auth.foxdata.app/connect/token';
-  const clientId = process.env.FOXDATA_CLIENT_ID || 'smvt-apiweb-C0006';
-  const clientSecret = process.env.FOXDATA_CLIENT_SECRET || 'i84so7BEzsUo';
+  const clientId = process.env.FOXDATA_CLIENT_ID;
+  const clientSecret = process.env.FOXDATA_CLIENT_SECRET;
   const scope =
     process.env.FOXDATA_SCOPE ||
-    'smartventas-api smartventas.service.read smartventas.service.write smartventas.common.read';
+    'smartventas-api smartventas.service.read smartventas.service.write';
+
+  if (!clientId || !clientSecret) {
+    throw new Error('Faltan FOXDATA_CLIENT_ID o FOXDATA_CLIENT_SECRET en las variables de entorno.');
+  }
 
   const params = new URLSearchParams();
   params.append('grant_type', 'client_credentials');

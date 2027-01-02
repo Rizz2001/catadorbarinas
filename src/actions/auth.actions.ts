@@ -7,7 +7,36 @@ function generateHexToken(byteLength = 32): string {
   globalThis.crypto.getRandomValues(bytes);
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
-import { getSupabaseAdmin } from '@/lib/supabase/server';
+import { createClientForServer, getSupabaseAdmin } from '@/lib/supabase/server';
+import { APP_CONFIG } from '@/constants/config';
+
+const ALLOWED_AUTH_ORIGINS = new Set<string>([
+  'https://www.grancatador.com',
+  'https://grancatador.com',
+  'https://catadorbarinas.vsaldrin2.workers.dev',
+]);
+
+function resolveSafeAuthOrigin(rawOrigin?: string): string {
+  const fallback = APP_CONFIG.siteUrl;
+  if (!rawOrigin) return fallback;
+
+  try {
+    const parsed = new URL(rawOrigin);
+    if (ALLOWED_AUTH_ORIGINS.has(parsed.origin)) {
+      return parsed.origin;
+    }
+    if (
+      process.env.NODE_ENV === 'development' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+    ) {
+      return parsed.origin;
+    }
+  } catch {
+    // Fallback al origen oficial si el formato de origin no es una URL válida
+  }
+
+  return fallback;
+}
 import {
   translateAuthError,
   normalizeCedulaOrRif,
@@ -128,10 +157,7 @@ export async function registerUserAction(input: RegisterInput): Promise<Register
     const tokenConfirmacion = generateHexToken(32);
     const tokenExpira = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
-    const baseOrigin =
-      input.origin && input.origin.startsWith('http')
-        ? input.origin.replace(/\/$/, '')
-        : process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+    const baseOrigin = resolveSafeAuthOrigin(input.origin);
 
     const emailRedirectTo = `${baseOrigin}/confirmar-correo?token=${tokenConfirmacion}`;
 
@@ -290,10 +316,7 @@ export async function resendConfirmationEmailAction(
       })
       .eq('id', foundUser.id);
 
-    const baseOrigin =
-      origin && origin.startsWith('http')
-        ? origin.replace(/\/$/, '')
-        : process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+    const baseOrigin = resolveSafeAuthOrigin(origin);
 
     const emailRedirectTo = `${baseOrigin}/confirmar-correo?token=${newToken}`;
 
@@ -396,14 +419,30 @@ export async function verifyEmailConfirmationTokenAction(token: string): Promise
 }
 
 /**
- * Sincroniza y confirma el perfil cuando Supabase Auth valida una sesión o código OTP
+ * Sincroniza y confirma el perfil usando exclusivamente la sesión autenticada en servidor
+ * cuando Supabase Auth ya confirmó el correo (`email_confirmed_at`).
  */
-export async function confirmUserEmailByIdAction(userId: string): Promise<{
+export async function confirmUserEmailByIdAction(): Promise<{
   success: boolean;
   error?: string;
 }> {
   try {
-    if (!userId) return { success: false, error: 'Identificador de usuario requerido.' };
+    const supabaseServer = await createClientForServer();
+    const {
+      data: { user },
+      error: sessionError,
+    } = await supabaseServer.auth.getUser();
+
+    if (sessionError || !user) {
+      return { success: false, error: 'Sesión inválida o expirada.' };
+    }
+
+    if (!user.email_confirmed_at) {
+      return {
+        success: false,
+        error: 'El correo electrónico aún no ha sido verificado.',
+      };
+    }
 
     const adminClient = getSupabaseAdmin();
 
@@ -415,9 +454,9 @@ export async function confirmUserEmailByIdAction(userId: string): Promise<{
         token_confirmacion_expira: null,
         updated_at: new Date().toISOString(),
       })
-      .eq('id', userId);
+      .eq('id', user.id);
 
-    await adminClient.auth.admin.updateUserById(userId, {
+    await adminClient.auth.admin.updateUserById(user.id, {
       email_confirm: true,
       user_metadata: { correo_confirmado: true },
     });

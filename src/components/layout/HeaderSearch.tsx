@@ -8,7 +8,6 @@ import { useBcvStore } from '@/store/useBcvStore';
 import { useStoreConfigStore } from '@/store/useStoreConfigStore';
 import { useCartStore } from '@/store/useCartStore';
 import { notifySearchRecorded } from '@/hooks/useRecentSearches';
-import { useSearchUserIdentity } from '@/hooks/useSearchUserIdentity';
 import { resolveOfficialLogo } from '@/constants/config';
 import { HeaderSearchDropdown } from './HeaderSearchDropdown';
 
@@ -18,7 +17,6 @@ export function HeaderSearch({ inputId }: { inputId?: string }) {
   const storeConfig = useStoreConfigStore((state) => state.config);
   const cmsLogo = resolveOfficialLogo(storeConfig?.logo_url);
   const addItem = useCartStore((state) => state.addItem);
-  const userInfo = useSearchUserIdentity();
 
   const [term, setTerm] = useState('');
   const [results, setResults] = useState<Product[]>([]);
@@ -48,9 +46,6 @@ export function HeaderSearch({ inputId }: { inputId?: string }) {
           limit: '6',
           log: 'true',
         });
-        if (userInfo.id) params.set('userId', userInfo.id);
-        if (userInfo.name) params.set('userName', userInfo.name);
-        if (userInfo.email) params.set('userEmail', userInfo.email);
 
         const res = await fetch(`/api/search?${params.toString()}`);
         if (res.ok) {
@@ -70,7 +65,7 @@ export function HeaderSearch({ inputId }: { inputId?: string }) {
     }, 350);
 
     return () => clearTimeout(timer);
-  }, [term, userInfo.id, userInfo.email, userInfo.name]);
+  }, [term]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {

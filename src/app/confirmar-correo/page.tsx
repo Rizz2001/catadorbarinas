@@ -59,7 +59,7 @@ function ConfirmarCorreoContent() {
             type: otpType,
           });
           if (!error && data?.user && active) {
-            await confirmUserEmailByIdAction(data.user.id);
+            await confirmUserEmailByIdAction();
             setSuccess(true);
             setErrorMessage(null);
             setLoading(false);
@@ -71,7 +71,7 @@ function ConfirmarCorreoContent() {
         if (code) {
           const { data, error } = await supabase.auth.exchangeCodeForSession(code);
           if (!error && data?.user && active) {
-            await confirmUserEmailByIdAction(data.user.id);
+            await confirmUserEmailByIdAction();
             setSuccess(true);
             setErrorMessage(null);
             setLoading(false);
@@ -87,7 +87,7 @@ function ConfirmarCorreoContent() {
           setResendEmail(user.email);
         }
         if (user?.email_confirmed_at && active) {
-          await confirmUserEmailByIdAction(user.id);
+          await confirmUserEmailByIdAction();
           setSuccess(true);
           setErrorMessage(null);
           setLoading(false);
