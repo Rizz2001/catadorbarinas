@@ -15,5 +15,9 @@
       "binding": "WORKER_SELF_REFERENCE",
       "service": "catadorbarinas"
     }
+  ],
+  "routes": [
+    { "pattern": "www.grancatador.com", "custom_domain": true },
+    { "pattern": "grancatador.com", "custom_domain": true }
   ]
 }
