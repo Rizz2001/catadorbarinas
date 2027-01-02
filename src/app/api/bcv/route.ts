@@ -7,7 +7,10 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: NextRequest) {
   try {
     const forceFresh = request.nextUrl.searchParams.get('force') === '1';
-    const storeConfig = await getStoreConfigServer(true);
+    const storeConfig = await getStoreConfigServer(forceFresh);
+    const cacheHeader = forceFresh
+      ? 'no-store, max-age=0'
+      : 'public, s-maxage=60, stale-while-revalidate=240';
 
     if (
       storeConfig?.bcv_usar_manual &&
@@ -23,7 +26,7 @@ export async function GET(request: NextRequest) {
         },
         {
           headers: {
-            'Cache-Control': 'no-store, max-age=0',
+            'Cache-Control': cacheHeader,
           },
         }
       );
@@ -32,7 +35,7 @@ export async function GET(request: NextRequest) {
     const rateInfo = await fetchBcvRateFromDolarApi(forceFresh);
     return NextResponse.json(rateInfo, {
       headers: {
-        'Cache-Control': 'no-store, max-age=0',
+        'Cache-Control': cacheHeader,
       },
     });
   } catch (error) {

@@ -17,7 +17,7 @@ interface BcvStoreState {
   setRate: (rate: number, source?: 'BCV' | 'Oficial') => void;
 }
 
-const CLIENT_FRESH_TTL_MS = 10 * 1000;
+const CLIENT_FRESH_TTL_MS = 5 * 60 * 1000;
 let inFlightFetch: Promise<void> | null = null;
 let inFlightForced = false;
 let requestSequence = 0;
@@ -59,8 +59,8 @@ export const useBcvStore = create<BcvStoreState>()(
 
         const promise = (async () => {
           try {
-            const url = `/api/bcv?${force ? 'force=1&' : ''}t=${Date.now()}`;
-            const res = await fetch(url, { cache: 'no-store' });
+            const url = force ? `/api/bcv?force=1&t=${Date.now()}` : '/api/bcv';
+            const res = await fetch(url, force ? { cache: 'no-store' } : undefined);
             if (!res.ok) {
               throw new Error(`HTTP ${res.status}`);
             }

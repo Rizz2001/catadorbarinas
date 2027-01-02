@@ -16,8 +16,8 @@ export function HeaderTopBar() {
   const applyRealtimeConfig = useStoreConfigStore((state) => state.applyRealtimeConfig);
 
   useEffect(() => {
-    void fetchRate(true);
-    void fetchConfig(true);
+    void fetchRate(false);
+    void fetchConfig(false);
 
     // Escucha cambios en tiempo real desde configuracion_tienda (tasa BCV manual o pausa de compras)
     const channel = supabase
@@ -42,10 +42,10 @@ export function HeaderTopBar() {
     const handleFocusOrVisible = () => {
       if (document.visibilityState === 'hidden') return;
       const now = Date.now();
-      if (now - lastVisibilityCheck < 5000) return;
+      // Revalida como máximo cada 5 minutos al volver a la pestaña (Realtime cubre cambios inmediatos del CMS)
+      if (now - lastVisibilityCheck < 5 * 60 * 1000) return;
       lastVisibilityCheck = now;
-      void fetchRate(true);
-      void fetchConfig(true);
+      void fetchRate(false);
     };
 
     window.addEventListener('focus', handleFocusOrVisible);

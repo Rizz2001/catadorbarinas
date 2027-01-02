@@ -1,4 +1,3 @@
-import { randomUUID } from 'crypto';
 import { getSupabaseAdmin } from '@/lib/supabase/server';
 import { convertUsdToVes } from '@/lib/currency';
 import {
@@ -382,7 +381,7 @@ export async function createOrder(payload: CreateOrderPayload): Promise<PedidoCo
     usuarioId
   );
 
-  const numeroOrden = `GC-${randomUUID().replace(/-/g, '').slice(0, 6).toUpperCase()}`;
+  const numeroOrden = `GC-${globalThis.crypto.randomUUID().replace(/-/g, '').slice(0, 6).toUpperCase()}`;
   const pedidoData: PedidoInsert = {
     numero_orden: numeroOrden,
     usuario_id: usuarioId,

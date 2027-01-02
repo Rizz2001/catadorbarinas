@@ -16,9 +16,13 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    const cacheHeaders = includeHidden
+      ? { 'Cache-Control': 'no-store, max-age=0' }
+      : { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=180' };
+
     if (fetchSubgroupsOnly) {
       const subgrupos = await fetchSubgruposInv(codGrupo);
-      return NextResponse.json({ subgrupos });
+      return NextResponse.json({ subgrupos }, { headers: cacheHeaders });
     }
 
     const products = await fetchArticulosSmartVentas(
@@ -27,12 +31,15 @@ export async function GET(request: NextRequest) {
       includeHidden
     );
 
-    return NextResponse.json({
-      codGrupo,
-      codSubgrupo: codSubgrupo || 'todos',
-      count: products.length,
-      products,
-    });
+    return NextResponse.json(
+      {
+        codGrupo,
+        codSubgrupo: codSubgrupo || 'todos',
+        count: products.length,
+        products,
+      },
+      { headers: cacheHeaders }
+    );
   } catch (error) {
     console.error('Error en API /api/catalog:', error);
     return NextResponse.json(

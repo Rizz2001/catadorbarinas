@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { getSupabaseAdmin } from '@/lib/supabase/server';
 import { MOCK_HOME_CMS_RESPONSE } from '@/constants/home-cms.mock';
 import { Banner, StoreConfig, QuickCategory, AlliedBrand, FaqItem } from '@/types';
@@ -124,13 +125,9 @@ export async function getCatalogCategoriesServer(): Promise<QuickCategory[]> {
   }
 }
 
-/**
- * Obtiene la configuración del negocio directamente desde Supabase en el Servidor
- * sin caché prolongada en memoria para evitar desfases de tasa BCV manual o estado de compras entre instancias.
- */
-export async function getStoreConfigServer(bypassCache = true): Promise<StoreConfig | null> {
+const fetchStoreConfigCachedInRequest = cache(async (): Promise<StoreConfig | null> => {
   const now = Date.now();
-  if (!bypassCache && cachedConfig && cachedConfig.expiresAt > now) {
+  if (cachedConfig && cachedConfig.expiresAt > now) {
     return cachedConfig.data;
   }
 
@@ -147,7 +144,38 @@ export async function getStoreConfigServer(bypassCache = true): Promise<StoreCon
       return null;
     }
     const cfg = data as StoreConfig;
-    cachedConfig = { data: cfg, expiresAt: now + 3000 };
+    cachedConfig = { data: cfg, expiresAt: now + 30000 };
+    return cfg;
+  } catch (err) {
+    console.error('Error cargando configuración en servidor:', err);
+    return null;
+  }
+});
+
+/**
+ * Obtiene la configuración del negocio desde Supabase en el Servidor.
+ * Deduplica llamadas múltiples dentro del mismo render SSR (React.cache) y usa caché corta (30s)
+ * salvo cuando `bypassCache = true` (ej. validación forzada o checkout).
+ */
+export async function getStoreConfigServer(bypassCache = false): Promise<StoreConfig | null> {
+  if (!bypassCache) {
+    return fetchStoreConfigCachedInRequest();
+  }
+
+  try {
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase
+      .from('configuracion_tienda')
+      .select('*')
+      .eq('id', 'general')
+      .single();
+
+    if (error) {
+      console.error('Error en getStoreConfigServer:', error);
+      return null;
+    }
+    const cfg = data as StoreConfig;
+    cachedConfig = { data: cfg, expiresAt: Date.now() + 30000 };
     return cfg;
   } catch (err) {
     console.error('Error cargando configuración en servidor:', err);

@@ -1,7 +1,12 @@
 'use server';
 
-import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
+
+function generateHexToken(byteLength = 32): string {
+  const bytes = new Uint8Array(byteLength);
+  globalThis.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
 import { getSupabaseAdmin } from '@/lib/supabase/server';
 import {
   translateAuthError,
@@ -120,7 +125,7 @@ export async function registerUserAction(input: RegisterInput): Promise<Register
     }
 
     // 2. Generar token criptográfico único para el enlace de confirmación (validez de 24 horas)
-    const tokenConfirmacion = crypto.randomBytes(32).toString('hex');
+    const tokenConfirmacion = generateHexToken(32);
     const tokenExpira = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
     const baseOrigin =
@@ -273,7 +278,7 @@ export async function resendConfirmationEmailAction(
       };
     }
 
-    const newToken = crypto.randomBytes(32).toString('hex');
+    const newToken = generateHexToken(32);
     const newExpira = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
     await adminClient
